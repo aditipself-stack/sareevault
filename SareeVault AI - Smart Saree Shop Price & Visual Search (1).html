@@ -1,0 +1,3143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SareeVault AI — Smart Saree Shop Price & Visual Search</title>
+
+  <!-- Google Font: Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#fff1f2',
+              100: '#ffe4e6',
+              200: '#fecdd3',
+              500: '#e11d48',
+              600: '#be123c',
+              700: '#9f1239',
+              800: '#881337',
+              900: '#4c0519',
+            },
+            gold: {
+              100: '#fef3c7',
+              400: '#fbbf24',
+              500: '#f59e0b',
+              600: '#d97706',
+              700: '#b45309',
+            }
+          }
+        }
+      }
+    };
+  </script>
+
+  <!-- TensorFlow.js & MobileNet for Deep Visual Embeddings (gracefully falls back to built-in CV engine if offline) -->
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js" defer></script>
+  <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/mobilenet@2.1.1/dist/mobilenet.min.js" defer></script>
+</head>
+
+<body class="bg-stone-50 text-stone-900 font-sans antialiased min-h-screen flex flex-col selection:bg-brand-100 selection:text-brand-900">
+
+  <!-- ===================================================================== -->
+  <!-- TOP NAVIGATION HEADER                                                 -->
+  <!-- ===================================================================== -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur-md border-b border-stone-200 shadow-sm">
+    <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-brand-700 to-brand-900 text-amber-200 flex items-center justify-center shadow-md shrink-0">
+          <!-- Custom Saree/Textile Emblem SVG -->
+          <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 6h16M4 10h16M6 14h12M8 18h8M7 3l-3 3v12l3 3h10l3-3V6l-3-3H7z" />
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-stone-900 truncate">SareeVault AI</h1>
+          <div class="flex items-center gap-1.5">
+            <span id="aiStatusDot" class="w-2 h-2 rounded-full bg-amber-400 animate-pulse"></span>
+            <p id="aiStatusText" class="text-[11px] font-medium text-stone-500 truncate">Initializing Vision Engine...</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- Desktop Navigation Tabs -->
+      <nav class="hidden md:flex items-center gap-1 bg-stone-100 p-1 rounded-xl" aria-label="Primary Navigation">
+        <button data-tab="inventory" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+          Catalog & Search
+        </button>
+        <button data-tab="scan" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+          Camera Find
+        </button>
+        <button data-tab="add" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+          Add Saree
+        </button>
+        <button data-tab="storage" class="nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+          Database
+        </button>
+      </nav>
+
+      <!-- Shopkeeper Privacy Shield Toggle (Masks Purchased & Max Discount Prices near Customers) -->
+      <button id="privacyToggleBtn" type="button" title="Hide or show Purchased & Max Discount prices when customers are nearby"
+        class="flex items-center gap-2 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all shrink-0 bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200">
+        <span id="privacyIcon">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>
+        </span>
+        <span id="privacyLabel" class="hidden sm:inline">Costs Visible</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- ===================================================================== -->
+  <!-- MAIN CONTENT WORKSPACE                                                -->
+  <!-- ===================================================================== -->
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 sm:px-6 pt-5 pb-28 md:pb-12">
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VIEW 1: CATALOG & INTELLIGENT TEXT SEARCH                           -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-inventory" class="space-y-5">
+      <!-- Search Hero Card -->
+      <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row gap-3">
+          <!-- Smart Fuzzy Search Input -->
+          <div class="relative flex-1">
+            <svg class="w-5 h-5 text-stone-400 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/>
+            </svg>
+            <input id="textSearchInput" type="text" autocomplete="off"
+              placeholder="Search saree by name, color, fabric, rack, or price (e.g. Banarasi, Red, 4500)..."
+              class="w-full pl-11 pr-10 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm sm:text-base text-stone-900 placeholder:text-stone-400 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all" />
+            <button id="clearSearchBtn" type="button" class="hidden absolute right-3 top-1/2 -translate-y-1/2 p-1 rounded-lg text-stone-400 hover:text-stone-700 hover:bg-stone-200">
+              <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+            </button>
+          </div>
+
+          <!-- Instant Camera Search Shortcut -->
+          <button id="quickCameraSearchBtn" type="button"
+            class="px-5 py-3 rounded-xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-semibold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2 shrink-0">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Search by Photo
+          </button>
+        </div>
+
+        <!-- Category Filter Chips & Sort Controls -->
+        <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+          <div id="categoryFilterBar" class="flex items-center gap-2 overflow-x-auto pb-1 max-w-full">
+            <!-- Dynamically populated category chips -->
+          </div>
+          <div class="flex items-center gap-2 text-xs font-medium text-stone-500 ml-auto">
+            <span id="inventoryCountLabel">0 sarees</span>
+            <span>•</span>
+            <select id="sortSelect" class="bg-stone-100 border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+              <option value="newest">Newest First</option>
+              <option value="name">Name (A–Z)</option>
+              <option value="priceLow">Selling Price: Low → High</option>
+              <option value="priceHigh">Selling Price: High → Low</option>
+            </select>
+          </div>
+        </div>
+      </div>
+
+      <!-- Inventory Grid -->
+      <div id="inventoryGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Dynamically populated saree cards -->
+      </div>
+
+      <!-- Progressive Pagination Control (keeps DOM fast for large catalogs) -->
+      <div id="loadMoreContainer" class="hidden flex justify-center pt-2">
+        <button id="loadMoreBtn" type="button"
+          class="px-6 py-2.5 rounded-xl bg-white hover:bg-stone-100 text-stone-700 border border-stone-200 font-semibold text-sm shadow-sm transition-all">
+          Load More Sarees
+        </button>
+      </div>
+
+      <!-- Empty State -->
+      <div id="emptyInventoryState" class="hidden bg-white rounded-2xl border border-dashed border-stone-300 p-8 sm:p-12 text-center space-y-4">
+        <div class="w-16 h-16 mx-auto rounded-2xl bg-brand-50 text-brand-700 flex items-center justify-center">
+          <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+          </svg>
+        </div>
+        <div class="max-w-md mx-auto space-y-1.5">
+          <h2 id="emptyStateTitle" class="text-lg font-bold text-stone-900">Your Saree Vault is Empty</h2>
+          <p id="emptyStateDesc" class="text-sm text-stone-500">Add your first saree with a photo and prices, or load sample sarees to test instant camera and name search right away.</p>
+        </div>
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2">
+          <button id="emptyAddBtn" type="button" class="px-5 py-2.5 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-semibold text-sm shadow-sm transition-all">
+            + Add First Saree
+          </button>
+          <button id="emptyLoadDemoBtn" type="button" class="px-5 py-2.5 rounded-xl bg-amber-100 hover:bg-amber-200 text-amber-900 font-semibold text-sm transition-all">
+            Load 5 Sample Sarees
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VIEW 2: VISUAL AI CAMERA SEARCH                                     -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-scan" class="hidden space-y-5">
+      <div class="grid grid-cols-1 lg:grid-cols-12 gap-5 items-start">
+        <!-- Left: Camera / Photo Capture Panel -->
+        <div class="lg:col-span-5 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <div>
+              <h2 class="text-lg font-bold text-stone-900">Visual Price Finder</h2>
+              <p class="text-xs text-stone-500">Point camera at a saree or upload a photo to find its prices</p>
+            </div>
+            <span class="px-2.5 py-1 rounded-full bg-brand-50 text-brand-700 text-[11px] font-bold">AI Vision</span>
+          </div>
+
+          <!-- Camera Viewport / Preview Box -->
+          <div class="relative w-full aspect-[4/3] bg-stone-900 rounded-2xl overflow-hidden flex items-center justify-center border border-stone-800">
+            <!-- Live Video Stream -->
+            <video id="scanVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+
+            <!-- Captured / Uploaded Query Image Preview -->
+            <img id="scanPreviewImg" alt="Query Saree Preview" class="hidden w-full h-full object-cover" />
+
+            <!-- Idle / Fallback Placeholder -->
+            <div id="scanIdlePlaceholder" class="text-center p-6 space-y-3 text-stone-300">
+              <div class="w-14 h-14 mx-auto rounded-2xl bg-stone-800 flex items-center justify-center text-amber-300">
+                <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                </svg>
+              </div>
+              <p id="cameraStatusMessage" class="text-xs sm:text-sm text-stone-300 max-w-xs mx-auto">Start live camera or choose a photo to match against your saree database.</p>
+            </div>
+
+            <!-- Framing Guide Overlay when Live Camera is Active -->
+            <div id="scanGuideOverlay" class="hidden pointer-events-none absolute inset-4 border-2 border-dashed border-white/60 rounded-xl flex items-end justify-center pb-2">
+              <span class="px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-medium backdrop-blur-sm">Center saree body & border inside box</span>
+            </div>
+
+            <!-- Analyzing Spinner Overlay -->
+            <div id="scanAnalyzingOverlay" class="hidden absolute inset-0 bg-stone-950/70 backdrop-blur-sm flex flex-col items-center justify-center gap-3 text-white">
+              <div class="w-10 h-10 border-4 border-brand-500 border-t-transparent rounded-full animate-spin"></div>
+              <p class="text-sm font-semibold">Analyzing colors, weave & visual features...</p>
+            </div>
+          </div>
+
+          <!-- Camera Action Buttons -->
+          <div class="space-y-2.5">
+            <div id="liveCameraControls" class="hidden flex gap-2">
+              <button id="captureAndSearchBtn" type="button"
+                class="flex-1 py-3 px-4 rounded-xl bg-gradient-to-r from-brand-600 to-brand-800 hover:from-brand-700 hover:to-brand-900 text-white font-bold text-sm shadow-md flex items-center justify-center gap-2 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+                Capture & Identify Price
+              </button>
+              <button id="flipCameraBtn" type="button" title="Switch Front / Rear Camera"
+                class="p-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 border border-stone-200 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+              </button>
+              <button id="stopCameraBtn" type="button" title="Turn off camera"
+                class="p-3 rounded-xl bg-stone-100 hover:bg-red-100 text-stone-700 hover:text-red-700 border border-stone-200 transition-all">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+              </button>
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <button id="startLiveCameraBtn" type="button"
+                class="py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 10l4.553-2.276A1 1 0 0121 8.618v6.764a1 1 0 01-1.447.894L15 14M5 18h8a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z"/></svg>
+                Live Camera
+              </button>
+
+              <!-- Photo / Gallery Picker (Works for both phone camera snapshots & WhatsApp/gallery photos) -->
+              <label class="py-2.5 px-3 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all">
+                <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                Photo / Gallery
+                <input id="scanFileInput" type="file" accept="image/*" class="hidden" />
+              </label>
+            </div>
+
+            <!-- Detected Query Colors Bar -->
+            <div id="queryColorInfo" class="hidden pt-2 border-t border-stone-100 flex items-center justify-between gap-2 text-xs text-stone-600">
+              <span class="font-medium">Detected Fabric Tones:</span>
+              <div id="queryColorSwatches" class="flex items-center gap-1.5"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Right: Ranked Visual Search Matches -->
+        <div class="lg:col-span-7 bg-white rounded-2xl border border-stone-200 shadow-sm p-4 sm:p-5 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-stone-100 pb-3">
+            <div>
+              <h3 class="text-base sm:text-lg font-bold text-stone-900">Matched Sarees & Prices</h3>
+              <p id="scanResultSubtitle" class="text-xs text-stone-500">Capture or upload a saree photo to see top matches from your storage.</p>
+            </div>
+            <div class="flex items-center gap-2 ml-auto">
+              <!-- Instant Category Narrowing for Large (1,000+) Saree Catalogs -->
+              <select id="scanCategoryFilter" title="Narrow visual matches by fabric or category"
+                class="bg-stone-100 border border-stone-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold text-stone-700 focus:outline-none focus:ring-2 focus:ring-brand-500">
+                <option value="All">All Fabrics</option>
+              </select>
+              <span id="scanEngineBadge" class="hidden px-2.5 py-1 rounded-lg bg-emerald-50 text-emerald-700 border border-emerald-200 text-[11px] font-semibold"></span>
+            </div>
+          </div>
+
+          <!-- Match Confidence & Latency Banner -->
+          <div id="scanConfidenceBanner" class="hidden rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border"></div>
+
+          <!-- Results Container -->
+          <div id="scanResultsList" class="space-y-3">
+            <div class="py-12 text-center text-stone-400 space-y-2">
+              <svg class="w-10 h-10 mx-auto text-stone-300" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M9.75 17L9 20l-1 1h8l-1-1-.75-3M3 13h18M5 17h14a2 2 0 002-2V5a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/>
+              </svg>
+              <p class="text-sm font-medium text-stone-500">Waiting for a saree photo...</p>
+              <p class="text-xs text-stone-400 max-w-sm mx-auto">Our intelligent layer compares deep visual patterns, border layout, and color histograms against every saree in your local database.</p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VIEW 3: ADD / EDIT SAREE FORM                                       -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-add" class="hidden max-w-3xl mx-auto">
+      <div class="bg-white rounded-2xl border border-stone-200 shadow-sm p-5 sm:p-7 space-y-6">
+        <div class="flex items-center justify-between border-b border-stone-100 pb-4">
+          <div>
+            <h2 id="formHeading" class="text-xl font-extrabold text-stone-900">Add New Saree to Database</h2>
+            <p class="text-xs sm:text-sm text-stone-500 mt-0.5">Save photo, name, and pricing tiers securely in your local storage.</p>
+          </div>
+          <button id="cancelEditBtn" type="button" class="hidden px-3 py-1.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-xs font-semibold">
+            Cancel Edit
+          </button>
+        </div>
+
+        <form id="sareeForm" class="space-y-5" novalidate>
+          <input type="hidden" id="editSareeId" value="" />
+
+          <!-- Photo Capture / Upload Area -->
+          <div class="space-y-2">
+            <label class="block text-sm font-bold text-stone-800">Saree Photo <span class="text-brand-600">*</span></label>
+            <div class="grid grid-cols-1 sm:grid-cols-12 gap-4 items-center">
+              <!-- Image Preview Box -->
+              <div class="sm:col-span-5 relative aspect-[4/3] rounded-2xl bg-stone-100 border-2 border-dashed border-stone-300 overflow-hidden flex items-center justify-center">
+                <img id="formPhotoPreview" alt="Saree Preview" class="hidden w-full h-full object-cover" />
+                <video id="formCameraVideo" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+                <div id="formPhotoEmpty" class="text-center p-4 space-y-1.5 text-stone-400">
+                  <svg class="w-9 h-9 mx-auto" fill="none" stroke="currentColor" stroke-width="1.6" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z"/>
+                  </svg>
+                  <p class="text-xs font-medium">No photo selected</p>
+                </div>
+              </div>
+
+              <!-- Capture Controls -->
+              <div class="sm:col-span-7 space-y-2.5">
+                <div id="formCameraSnapRow" class="hidden flex gap-2">
+                  <button id="formSnapBtn" type="button" class="flex-1 py-2.5 px-4 rounded-xl bg-brand-700 hover:bg-brand-800 text-white font-bold text-sm shadow-sm">
+                    Snap Photo Now
+                  </button>
+                  <button id="formStopCamBtn" type="button" class="px-3.5 py-2.5 rounded-xl bg-stone-200 hover:bg-stone-300 text-stone-800 text-sm font-semibold">
+                    Close
+                  </button>
+                </div>
+
+                <div class="grid grid-cols-2 gap-2.5">
+                  <button id="formOpenCamBtn" type="button"
+                    class="py-2.5 px-3 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+                    Use Camera
+                  </button>
+                  <label class="py-2.5 px-3 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-800 border border-stone-200 font-semibold text-xs sm:text-sm flex items-center justify-center gap-2 cursor-pointer transition-all">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+                    Upload Photo
+                    <input id="formPhotoInput" type="file" accept="image/*" class="hidden" />
+                  </label>
+                </div>
+
+                <p class="text-[11px] text-stone-500 leading-relaxed">
+                  Tip: Capture a clear, well-lit photo showing both the main fabric and the border/pallu for the highest AI visual match accuracy.
+                </p>
+
+                <!-- Auto-extracted Color Preview -->
+                <div id="formColorPreviewRow" class="hidden flex items-center gap-2 pt-1">
+                  <span class="text-[11px] font-semibold text-stone-500">Auto-detected colors:</span>
+                  <div id="formColorSwatches" class="flex items-center gap-1.5"></div>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Saree Identity Fields -->
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div class="sm:col-span-2">
+              <label for="sareeName" class="block text-sm font-bold text-stone-800 mb-1.5">Saree Name <span class="text-brand-600">*</span></label>
+              <input id="sareeName" type="text" required placeholder="e.g. Royal Crimson Banarasi Katan Silk"
+                class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all" />
+            </div>
+
+            <div>
+              <label for="sareeCategory" class="block text-sm font-bold text-stone-800 mb-1.5">Category / Fabric</label>
+              <input id="sareeCategory" list="categorySuggestions" type="text" placeholder="e.g. Banarasi Silk, Cotton, Organza"
+                class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all" />
+              <datalist id="categorySuggestions">
+                <option value="Banarasi Silk"></option>
+                <option value="Kanjeevaram Silk"></option>
+                <option value="Chanderi Silk"></option>
+                <option value="Maheshwari Silk"></option>
+                <option value="Bandhani / Bandhej"></option>
+                <option value="Organza"></option>
+                <option value="Georgette / Chiffon"></option>
+                <option value="Pure Cotton"></option>
+                <option value="Bridal Lehenga Saree"></option>
+                <option value="Daily Wear"></option>
+              </datalist>
+            </div>
+
+            <div>
+              <label for="sareeRack" class="block text-sm font-bold text-stone-800 mb-1.5">Shelf / Rack Code (Optional)</label>
+              <input id="sareeRack" type="text" placeholder="e.g. Rack B-3, Counter 1"
+                class="w-full px-4 py-3 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all" />
+            </div>
+          </div>
+
+          <!-- Pricing Trio (Selling, Purchased, Max Discount) -->
+          <div class="bg-stone-50 rounded-2xl border border-stone-200 p-4 space-y-4">
+            <div class="flex items-center justify-between">
+              <h3 class="text-sm font-extrabold text-stone-800 uppercase tracking-wide">Pricing Details (₹)</h3>
+              <span class="text-[11px] font-medium text-stone-500">All values in INR</span>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              <!-- Selling Price -->
+              <div>
+                <label for="sellingPrice" class="block text-xs font-bold text-emerald-800 mb-1.5">Selling Price (₹) <span class="text-brand-600">*</span></label>
+                <input id="sellingPrice" type="number" min="0" step="1" required placeholder="e.g. 4500"
+                  class="w-full px-3.5 py-3 rounded-xl bg-white border border-emerald-300 text-base font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-emerald-500 transition-all" />
+                <p class="text-[11px] text-stone-500 mt-1">Tag / Quoted price</p>
+              </div>
+
+              <!-- Purchased Price -->
+              <div>
+                <label for="purchasedPrice" class="block text-xs font-bold text-stone-700 mb-1.5">Purchased Price (₹) <span class="text-brand-600">*</span></label>
+                <input id="purchasedPrice" type="number" min="0" step="1" required placeholder="e.g. 2800"
+                  class="w-full px-3.5 py-3 rounded-xl bg-white border border-stone-300 text-base font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500 transition-all" />
+                <p class="text-[11px] text-stone-500 mt-1">Your wholesale cost</p>
+              </div>
+
+              <!-- Price with Max Discount -->
+              <div>
+                <label for="maxDiscountPrice" class="block text-xs font-bold text-amber-800 mb-1.5">Max Discount Price (₹) <span class="text-brand-600">*</span></label>
+                <input id="maxDiscountPrice" type="number" min="0" step="1" required placeholder="e.g. 3700"
+                  class="w-full px-3.5 py-3 rounded-xl bg-white border border-amber-300 text-base font-bold text-stone-900 focus:outline-none focus:ring-2 focus:ring-amber-500 transition-all" />
+                <p class="text-[11px] text-stone-500 mt-1">Lowest final price</p>
+              </div>
+            </div>
+
+            <!-- Real-time Profit Margin Insights -->
+            <div id="liveMarginBox" class="hidden rounded-xl bg-white border border-stone-200 p-3 flex flex-wrap items-center justify-between gap-2 text-xs">
+              <div class="flex items-center gap-3 flex-wrap">
+                <span class="text-stone-600">Standard Margin: <strong id="calcStandardMargin" class="text-emerald-700">—</strong></span>
+                <span class="text-stone-300">|</span>
+                <span class="text-stone-600">At Max Discount: <strong id="calcDiscountMargin" class="text-amber-700">—</strong></span>
+              </div>
+              <span id="calcWarningBadge" class="hidden px-2 py-0.5 rounded-md bg-red-100 text-red-700 font-bold">Below Cost!</span>
+            </div>
+          </div>
+
+          <!-- Optional Notes -->
+          <div>
+            <label for="sareeNotes" class="block text-sm font-bold text-stone-800 mb-1.5">Notes / Supplier Info (Optional)</label>
+            <textarea id="sareeNotes" rows="2" placeholder="e.g. Surat Lot #12, includes running blouse piece, dry clean only..."
+              class="w-full px-4 py-2.5 rounded-xl bg-stone-50 border border-stone-200 text-sm text-stone-900 focus:outline-none focus:ring-2 focus:ring-brand-500 focus:bg-white transition-all"></textarea>
+          </div>
+
+          <!-- Submit Button -->
+          <div class="flex items-center justify-end gap-3 pt-2">
+            <button id="saveSareeBtn" type="submit"
+              class="w-full sm:w-auto px-7 py-3.5 rounded-xl bg-gradient-to-r from-brand-700 to-brand-800 hover:from-brand-800 hover:to-brand-900 text-white font-bold text-sm sm:text-base shadow-md hover:shadow-lg transition-all flex items-center justify-center gap-2">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>
+              <span id="saveBtnLabel">Save Saree to Vault</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </section>
+
+    <!-- ------------------------------------------------------------------- -->
+    <!-- VIEW 4: DEDICATED DATASET & STORAGE MANAGEMENT                      -->
+    <!-- ------------------------------------------------------------------- -->
+    <section id="view-storage" class="hidden max-w-4xl mx-auto space-y-5">
+      <!-- Storage Overview Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Saved Sarees</p>
+          <p id="statTotalSarees" class="text-3xl font-extrabold text-stone-900 mt-1">0</p>
+          <p class="text-xs text-stone-500 mt-1">Stored locally in IndexedDB</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">Dataset Size</p>
+          <p id="statDatasetSize" class="text-3xl font-extrabold text-brand-700 mt-1">0 KB</p>
+          <p class="text-xs text-stone-500 mt-1">Compressed photos + AI vectors</p>
+        </div>
+        <div class="bg-white rounded-2xl border border-stone-200 p-5 shadow-sm">
+          <p class="text-xs font-semibold text-stone-500 uppercase tracking-wider">AI Indexing</p>
+          <p id="statIndexedCount" class="text-3xl font-extrabold text-emerald-700 mt-1">0 / 0</p>
+          <p id="statAiEngineMode" class="text-xs text-stone-500 mt-1">Hybrid Neural + Color CV</p>
+        </div>
+      </div>
+
+      <!-- Backup & Dataset Tools -->
+      <div class="bg-white rounded-2xl border border-stone-200 p-5 sm:p-6 shadow-sm space-y-5">
+        <div>
+          <h2 class="text-lg font-bold text-stone-900">Your Dedicated Local Dataset</h2>
+          <p class="text-sm text-stone-500 mt-0.5">All saree images, pricing records, and AI visual signatures live privately on this device. Export a backup regularly so you never lose your catalog if you change phones.</p>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <!-- Export Backup -->
+          <button id="exportDatasetBtn" type="button"
+            class="p-4 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-left transition-all flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-emerald-100 text-emerald-800 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">Export Full Backup (.JSON)</h3>
+              <p class="text-xs text-stone-500 mt-0.5">Download all photos, prices, and AI features to your device storage.</p>
+            </div>
+          </button>
+
+          <!-- Import Backup -->
+          <label class="p-4 rounded-2xl border border-stone-200 bg-stone-50 hover:bg-stone-100 text-left transition-all flex items-start gap-3 cursor-pointer">
+            <div class="w-10 h-10 rounded-xl bg-blue-100 text-blue-800 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-stone-900">Import Backup (.JSON)</h3>
+              <p class="text-xs text-stone-500 mt-0.5">Restore or merge a previously exported saree dataset file.</p>
+            </div>
+            <input id="importDatasetInput" type="file" accept="application/json,.json" class="hidden" />
+          </label>
+
+          <!-- Load Sample Sarees -->
+          <button id="storageLoadDemoBtn" type="button"
+            class="p-4 rounded-2xl border border-amber-200 bg-amber-50 hover:bg-amber-100 text-left transition-all flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-amber-200 text-amber-900 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19.428 15.428a2 2 0 00-1.022-.547l-2.387-.477a6 6 0 00-3.86.517l-.318.158a6 6 0 01-3.86.517L6.05 15.21a2 2 0 00-1.806.547M8 4h8l-1 1v5.172a2 2 0 00.586 1.414l5 5c1.26 1.26.367 3.414-1.415 3.414H4.828c-1.782 0-2.674-2.154-1.414-3.414l5-5A2 2 0 009 10.172V5L8 4z"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-amber-950">Add Sample Sarees (Demo)</h3>
+              <p class="text-xs text-amber-800/80 mt-0.5">Generate 5 realistic patterned saree samples to test search immediately.</p>
+            </div>
+          </button>
+
+          <!-- Rebuild / Upgrade AI Visual Index -->
+          <button id="rebuildIndexBtn" type="button"
+            class="p-4 rounded-2xl border border-purple-200 bg-purple-50 hover:bg-purple-100 text-left transition-all flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-purple-200 text-purple-900 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-purple-950">Rebuild AI Visual Index (v3)</h3>
+              <p class="text-xs text-purple-800/80 mt-0.5">Re-compute mean-centered 3-crop neural, weave HOG & border vectors for all sarees.</p>
+            </div>
+          </button>
+
+          <!-- Live Re-Indexing Progress Bar -->
+          <div id="indexProgressWrap" class="hidden sm:col-span-2 rounded-xl bg-purple-50 border border-purple-200 p-3.5 space-y-2">
+            <div class="flex items-center justify-between text-xs font-semibold text-purple-900">
+              <span id="indexProgressText">Indexing visual signatures...</span>
+              <span id="indexProgressPct">0%</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-purple-200 overflow-hidden">
+              <div id="indexProgressBar" class="h-full bg-purple-700 rounded-full transition-all duration-150" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <!-- Clear Entire Database -->
+          <button id="clearDatabaseBtn" type="button"
+            class="sm:col-span-2 p-4 rounded-2xl border border-red-200 bg-red-50 hover:bg-red-100 text-left transition-all flex items-start gap-3">
+            <div class="w-10 h-10 rounded-xl bg-red-200 text-red-800 flex items-center justify-center shrink-0">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+            </div>
+            <div>
+              <h3 class="text-sm font-bold text-red-900">Clear All Stored Sarees</h3>
+              <p class="text-xs text-red-700 mt-0.5">Permanently remove all saved sarees from this browser's storage.</p>
+            </div>
+          </button>
+        </div>
+      </div>
+
+      <!-- How the Intelligent Layer Works -->
+      <div class="bg-stone-900 text-stone-100 rounded-2xl p-5 sm:p-6 space-y-3">
+        <h3 class="text-sm font-bold text-amber-300 uppercase tracking-wider">How the v3 Intelligent Search Layer Works (Built for 1,000+ Sarees)</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-xs text-stone-300 leading-relaxed">
+          <div class="bg-stone-800/80 rounded-xl p-3.5 border border-stone-700">
+            <p class="font-bold text-white mb-1">1. Mean-Centered 3-Crop Neural AI</p>
+            Runs MobileNet v2 (full 1.0 depth) on full-drape, center-weave, and border crops, then subtracts your shop's average "saree bias" so look-alike sarees separate cleanly.
+          </div>
+          <div class="bg-stone-800/80 rounded-xl p-3.5 border border-stone-700">
+            <p class="font-bold text-white mb-1">2. Weave HOG, Body/Border & Color CV</p>
+            Combines lighting-balanced HSV color, 8-angle weave orientation (stripes vs florals vs dots), zari ratio, and body-vs-border contrast inside a fast Float32 vector matrix.
+          </div>
+          <div class="bg-stone-800/80 rounded-xl p-3.5 border border-stone-700">
+            <p class="font-bold text-white mb-1">3. Instant Matrix & Fuzzy Search</p>
+            Contiguous Float32 memory matrices scan thousands of sarees in milliseconds, while typo-tolerant text search matches names, colors, racks, and approximate prices.
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ===================================================================== -->
+  <!-- MOBILE BOTTOM NAVIGATION BAR                                          -->
+  <!-- ===================================================================== -->
+  <nav class="md:hidden fixed bottom-0 inset-x-0 z-30 bg-white/95 backdrop-blur-md border-t border-stone-200 px-2 py-1.5 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]" aria-label="Mobile Navigation">
+    <div class="grid grid-cols-4 gap-1 max-w-md mx-auto">
+      <button data-tab="inventory" class="mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+        Search
+      </button>
+      <button data-tab="scan" class="mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        Camera
+      </button>
+      <button data-tab="add" class="mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4"/></svg>
+        Add New
+      </button>
+      <button data-tab="storage" class="mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition-all">
+        <svg class="w-5 h-5 mb-0.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M4 7v10c0 2.21 3.582 4 8 4s8-1.79 8-4V7M4 7c0 2.21 3.582 4 8 4s8-1.79 8-4M4 7c0-2.21 3.582-4 8-4s8 1.79 8 4"/></svg>
+        Database
+      </button>
+    </div>
+  </nav>
+
+  <!-- ===================================================================== -->
+  <!-- SAREE DETAIL MODAL                                                    -->
+  <!-- ===================================================================== -->
+  <div id="detailModal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-3xl max-w-lg w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-stone-200">
+      <div class="relative aspect-[4/3] bg-stone-100">
+        <img id="modalImg" alt="Saree Photo" class="w-full h-full object-cover" />
+        <button id="closeDetailModalBtn" type="button"
+          class="absolute top-3 right-3 w-9 h-9 rounded-full bg-black/60 hover:bg-black/80 text-white flex items-center justify-center backdrop-blur-sm transition-all">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+        <div id="modalCategoryBadge" class="absolute bottom-3 left-3 px-3 py-1 rounded-full bg-black/65 text-white text-xs font-semibold backdrop-blur-sm"></div>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-5">
+        <div>
+          <h3 id="modalName" class="text-xl font-extrabold text-stone-900"></h3>
+          <div class="flex flex-wrap items-center gap-2 mt-1.5 text-xs text-stone-500">
+            <span id="modalRack" class="hidden px-2 py-0.5 rounded-md bg-stone-100 font-semibold text-stone-700"></span>
+            <div id="modalColors" class="flex items-center gap-1"></div>
+          </div>
+        </div>
+
+        <!-- 3-Tier Price Cards -->
+        <div class="grid grid-cols-3 gap-2.5">
+          <div class="rounded-2xl bg-emerald-50 border border-emerald-200 p-3 text-center">
+            <p class="text-[11px] font-bold text-emerald-800 uppercase">Selling</p>
+            <p id="modalSellingPrice" class="text-lg sm:text-xl font-extrabold text-emerald-950 mt-0.5"></p>
+          </div>
+          <div id="modalDiscountCard" class="rounded-2xl bg-amber-50 border border-amber-200 p-3 text-center cursor-pointer" title="Tap to reveal when hidden">
+            <p class="text-[11px] font-bold text-amber-800 uppercase">Max Disc.</p>
+            <p id="modalMaxDiscountPrice" class="text-lg sm:text-xl font-extrabold text-amber-950 mt-0.5"></p>
+          </div>
+          <div id="modalPurchaseCard" class="rounded-2xl bg-stone-100 border border-stone-200 p-3 text-center cursor-pointer" title="Tap to reveal when hidden">
+            <p class="text-[11px] font-bold text-stone-600 uppercase">Purchased</p>
+            <p id="modalPurchasedPrice" class="text-lg sm:text-xl font-extrabold text-stone-900 mt-0.5"></p>
+          </div>
+        </div>
+
+        <!-- Margin Breakdown -->
+        <div id="modalProfitRow" class="rounded-xl bg-stone-50 border border-stone-200 p-3 flex items-center justify-between text-xs">
+          <span class="text-stone-600">Profit at Selling: <strong id="modalStdProfit" class="text-emerald-700"></strong></span>
+          <span class="text-stone-600">At Max Discount: <strong id="modalMinProfit" class="text-amber-700"></strong></span>
+        </div>
+
+        <!-- Notes -->
+        <div id="modalNotesBox" class="hidden rounded-xl bg-stone-50 border border-stone-200 p-3.5 text-sm text-stone-700">
+          <p class="text-[11px] font-bold uppercase text-stone-400 mb-1">Notes</p>
+          <p id="modalNotes"></p>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex flex-wrap items-center gap-2.5 pt-1">
+          <button id="modalFindSimilarBtn" type="button"
+            class="flex-1 py-3 px-4 rounded-xl bg-brand-50 hover:bg-brand-100 text-brand-800 border border-brand-200 font-bold text-sm transition-all flex items-center justify-center gap-1.5">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-4.35-4.35M10.5 18a7.5 7.5 0 100-15 7.5 7.5 0 000 15z"/></svg>
+            Find Similar
+          </button>
+          <button id="modalEditBtn" type="button"
+            class="flex-1 py-3 px-4 rounded-xl bg-stone-900 hover:bg-stone-800 text-white font-bold text-sm transition-all">
+            Edit Saree
+          </button>
+          <button id="modalDeleteBtn" type="button"
+            class="py-3 px-4 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 border border-red-200 font-bold text-sm transition-all">
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- CUSTOM CONFIRMATION MODAL (Replaces browser confirm())                -->
+  <!-- ===================================================================== -->
+  <div id="confirmModal" class="hidden fixed inset-0 z-50 bg-stone-950/60 backdrop-blur-sm flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl max-w-sm w-full p-6 shadow-2xl border border-stone-200 space-y-4">
+      <h3 id="confirmTitle" class="text-lg font-extrabold text-stone-900">Are you sure?</h3>
+      <p id="confirmMessage" class="text-sm text-stone-600"></p>
+      <div class="flex items-center justify-end gap-2.5 pt-2">
+        <button id="confirmCancelBtn" type="button" class="px-4 py-2.5 rounded-xl bg-stone-100 hover:bg-stone-200 text-stone-700 text-sm font-semibold">
+          Cancel
+        </button>
+        <button id="confirmOkBtn" type="button" class="px-4 py-2.5 rounded-xl bg-red-600 hover:bg-red-700 text-white text-sm font-bold">
+          Confirm
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ===================================================================== -->
+  <!-- TOAST NOTIFICATION CONTAINER                                          -->
+  <!-- ===================================================================== -->
+  <div id="toastContainer" class="fixed top-20 right-4 z-50 flex flex-col gap-2 max-w-xs w-full pointer-events-none"></div>
+
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC: INDEXEDDB + COMPUTER VISION + MOBILENET + UI       -->
+  <!-- ===================================================================== -->
+  <!-- APPLICATION LOGIC: INDEXEDDB + v3 COMPUTER VISION + MOBILENET + UI    -->
+  <!-- ===================================================================== -->
+  <script>
+    (() => {
+      'use strict';
+
+      /* ===================================================================
+       * 1. GLOBAL APPLICATION STATE & PERFORMANCE CONSTANTS
+       * =================================================================== */
+      const DB_NAME = 'SareeVaultAI_DB';
+      const DB_VERSION = 1;
+      const STORE_NAME = 'sarees';
+      const FEATURE_VERSION = 3;      // v3: Gray-World HSV + 8-bin Weave HOG + Body/Border Zone + Mean-Centered 3-Crop MobileNet 1.0
+      const PAGE_SIZE = 24;           // Progressive DOM rendering batch size for 60fps mobile scroll
+      const MAX_OBJECT_URLS = 180;    // LRU cap to prevent mobile RAM spikes with 1,000+ sarees
+      const PRIVACY_STORAGE_KEY = 'sareevault_privacy_mode';
+
+      const state = {
+        db: null,
+        sarees: [],                   // Cached list of saree records from IndexedDB
+        sareeMap: new Map(),          // O(1) lookup by saree.id
+        objectUrlMap: new Map(),      // Bounded LRU map: saree.id -> ObjectURL
+        activeDomIds: new Set(),      // Protected IDs currently rendered in DOM / Modal
+        searchIndexCache: new Map(),  // Pre-tokenized lowercase text index for <1ms fuzzy search
+
+        // Contiguous Float32Array Vector Matrix for scanning 1,000–5,000+ sarees in milliseconds
+        matrix: {
+          count: 0,
+          sareeRefs: [],
+          hsv: null,                  // N * 72
+          hue: null,                  // N * 18
+          ring: null,                 // N * 12
+          hog: null,                  // N * 8 (weave orientation histogram)
+          zone: null,                 // N * 6 (body vs border contrast)
+          texZari: null,              // N * 2 ([textureScore, zariRatio])
+          neuralRaw: null,            // N * neuralDim
+          neuralCentered: null,       // N * neuralDim (mean-subtracted & L2-normalized)
+          neuralMean: null,           // Float32Array(neuralDim) dataset centroid
+          neuralDim: 0,
+          neuralValidCount: 0,
+          hasNeural: null,            // Uint8Array(N)
+        },
+
+        activeTab: 'inventory',
+        selectedCategory: 'All',
+        scanCategory: 'All',
+        searchQuery: '',
+        sortBy: 'newest',
+        visibleLimit: PAGE_SIZE,
+        privacyMode: false,           // Masks Purchased & Max Discount prices near customers
+        mobileNetModel: null,
+        mobileNetReady: false,
+        isIndexing: false,
+
+        // Active camera stream references
+        scanStream: null,
+        scanFacingMode: 'environment',
+        formStream: null,
+
+        // Last visual query & ranked matches (allows instant category narrowing without re-scanning)
+        lastQuerySig: null,
+        lastVisualMatches: [],
+        lastScanMs: 0,
+
+        // Pending photo blob for Add/Edit Form
+        formImageBlob: null,
+        formExtractedPreview: null,
+
+        // Currently inspected saree in Detail Modal
+        modalSareeId: null,
+        modalTempReveal: false,
+      };
+
+      // Reusable offscreen canvases to minimize garbage collection
+      const analysisCanvas = document.createElement('canvas');
+      analysisCanvas.width = 96;
+      analysisCanvas.height = 96;
+      const analysisCtx = analysisCanvas.getContext('2d', { willReadFrequently: true });
+
+      const neuralCanvas = document.createElement('canvas');
+      neuralCanvas.width = 224;
+      neuralCanvas.height = 224;
+      const neuralCtx = neuralCanvas.getContext('2d');
+
+      /* ===================================================================
+       * 2. UTILITY & IMAGE PROCESSING HELPERS
+       * =================================================================== */
+      const formatINR = (num) => {
+        const val = Number(num) || 0;
+        return '₹' + val.toLocaleString('en-IN', { maximumFractionDigits: 0 });
+      };
+
+      const formatBytes = (bytes) => {
+        if (bytes < 1024) return bytes + ' B';
+        if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+        return (bytes / (1024 * 1024)).toFixed(2) + ' MB';
+      };
+
+      const generateId = () => 'saree_' + Date.now() + '_' + Math.random().toString(36).slice(2, 8);
+
+      const escapeHTML = (str) => {
+        return String(str || '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      };
+
+      const yieldToMain = () => new Promise(resolve => setTimeout(resolve, 16));
+
+      function debounce(fn, wait = 100) {
+        let timer = null;
+        return (...args) => {
+          clearTimeout(timer);
+          timer = setTimeout(() => fn(...args), wait);
+        };
+      }
+
+      /**
+       * Converts numeric RGB channels (0..255) to a CSS hex string.
+       */
+      function rgbToHex(r, g, b) {
+        const clamp = (v) => Math.max(0, Math.min(255, Math.round(v)));
+        return '#' + [clamp(r), clamp(g), clamp(b)]
+          .map(v => v.toString(16).padStart(2, '0'))
+          .join('');
+      }
+
+      /**
+       * Maps HSV values to rich Indian textile / saree color vocabulary for automatic search tagging.
+       */
+      function getColorNameFromHsv(h, s, v) {
+        if (v < 0.17) return 'black';
+        if (s < 0.13) {
+          if (v > 0.84) return 'white';
+          if (v > 0.66) return 'ivory';
+          if (v > 0.42) return 'silver';
+          return 'grey';
+        }
+        if (s < 0.28 && v > 0.72 && h >= 22 && h <= 58) return 'cream';
+        if (h < 10 || h >= 346) return v < 0.46 ? 'maroon' : 'red';
+        if (h < 24) return v < 0.50 ? 'rust' : (s < 0.55 && v > 0.72 ? 'peach' : 'orange');
+        if (h < 42) return v < 0.50 ? 'brown' : 'gold';
+        if (h < 62) return v < 0.65 ? 'mustard' : 'yellow';
+        if (h < 88) return 'olive';
+        if (h < 155) return v < 0.48 ? 'emerald' : 'green';
+        if (h < 192) return 'teal';
+        if (h < 222) return 'turquoise';
+        if (h < 252) return v < 0.45 ? 'navy' : 'blue';
+        if (h < 292) return 'purple';
+        if (h < 326) return 'magenta';
+        return v < 0.52 ? 'wine' : 'pink';
+      }
+
+      /**
+       * Loads a Blob/File safely into an HTMLImageElement and guarantees ObjectURL cleanup.
+       */
+      function blobToImage(blob) {
+        return new Promise((resolve, reject) => {
+          if (!blob) {
+            reject(new Error('Empty image blob'));
+            return;
+          }
+          const url = URL.createObjectURL(blob);
+          const img = new Image();
+          img.onload = () => {
+            URL.revokeObjectURL(url);
+            resolve(img);
+          };
+          img.onerror = (err) => {
+            URL.revokeObjectURL(url);
+            reject(err || new Error('Failed to decode image'));
+          };
+          img.src = url;
+        });
+      }
+
+      /**
+       * Compresses any image source (File, Blob, HTMLVideoElement, HTMLImageElement, Canvas)
+       * into a compact JPEG Blob (~35–65KB) so thousands of sarees fit comfortably in IndexedDB.
+       */
+      async function compressImageSourceToBlob(source, maxDim = 640, quality = 0.78) {
+        let drawable = source;
+        let sw = 0, sh = 0;
+
+        if (source instanceof Blob) {
+          drawable = await blobToImage(source);
+          sw = drawable.naturalWidth || drawable.width;
+          sh = drawable.naturalHeight || drawable.height;
+        } else if (source instanceof HTMLVideoElement) {
+          sw = source.videoWidth;
+          sh = source.videoHeight;
+        } else if (source instanceof HTMLImageElement) {
+          sw = source.naturalWidth || source.width;
+          sh = source.naturalHeight || source.height;
+        } else if (source instanceof HTMLCanvasElement) {
+          sw = source.width;
+          sh = source.height;
+        }
+
+        if (!sw || !sh) {
+          throw new Error('Invalid image dimensions');
+        }
+
+        const scale = Math.min(1, maxDim / Math.max(sw, sh));
+        const tw = Math.max(1, Math.round(sw * scale));
+        const th = Math.max(1, Math.round(sh * scale));
+
+        const outCanvas = document.createElement('canvas');
+        outCanvas.width = tw;
+        outCanvas.height = th;
+        const ctx = outCanvas.getContext('2d');
+        ctx.fillStyle = '#ffffff';
+        ctx.fillRect(0, 0, tw, th);
+        ctx.drawImage(drawable, 0, 0, sw, sh, 0, 0, tw, th);
+
+        return await new Promise((resolve, reject) => {
+          outCanvas.toBlob(
+            (blob) => (blob ? resolve(blob) : reject(new Error('Image compression failed'))),
+            'image/jpeg',
+            quality
+          );
+        });
+      }
+
+      function showToast(message, type = 'info') {
+        const container = document.getElementById('toastContainer');
+        const toast = document.createElement('div');
+        const palette = {
+          success: 'bg-emerald-900 text-emerald-50 border-emerald-700',
+          error: 'bg-red-900 text-red-50 border-red-700',
+          info: 'bg-stone-900 text-stone-50 border-stone-700',
+        }[type] || 'bg-stone-900 text-white border-stone-700';
+
+        toast.className = `pointer-events-auto px-4 py-3 rounded-xl border shadow-lg text-xs sm:text-sm font-medium transition-all duration-300 ${palette}`;
+        toast.textContent = message;
+        container.appendChild(toast);
+
+        setTimeout(() => {
+          toast.classList.add('opacity-0', 'translate-y-[-6px]');
+          setTimeout(() => toast.remove(), 300);
+        }, 3200);
+      }
+
+      function showConfirm(title, message, okLabel = 'Confirm') {
+        return new Promise((resolve) => {
+          const modal = document.getElementById('confirmModal');
+          const titleEl = document.getElementById('confirmTitle');
+          const msgEl = document.getElementById('confirmMessage');
+          const okBtn = document.getElementById('confirmOkBtn');
+          const cancelBtn = document.getElementById('confirmCancelBtn');
+
+          titleEl.textContent = title;
+          msgEl.textContent = message;
+          okBtn.textContent = okLabel;
+          modal.classList.remove('hidden');
+
+          const onKeyDown = (e) => { if (e.key === 'Escape') cleanup(false); };
+          const onBackdrop = (e) => { if (e.target === modal) cleanup(false); };
+
+          const cleanup = (result) => {
+            modal.classList.add('hidden');
+            okBtn.onclick = null;
+            cancelBtn.onclick = null;
+            modal.removeEventListener('click', onBackdrop);
+            document.removeEventListener('keydown', onKeyDown);
+            resolve(result);
+          };
+
+          okBtn.onclick = () => cleanup(true);
+          cancelBtn.onclick = () => cleanup(false);
+          modal.addEventListener('click', onBackdrop);
+          document.addEventListener('keydown', onKeyDown);
+        });
+      }
+
+      /* ===================================================================
+       * 3. INDEXEDDB STORAGE LAYER + CONTIGUOUS VECTOR MATRIX CACHE
+       * =================================================================== */
+      function initDB() {
+        return new Promise((resolve, reject) => {
+          try {
+            const request = indexedDB.open(DB_NAME, DB_VERSION);
+            request.onupgradeneeded = (event) => {
+              const db = event.target.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                const store = db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+                store.createIndex('name', 'name', { unique: false });
+                store.createIndex('createdAt', 'createdAt', { unique: false });
+              }
+            };
+            request.onsuccess = (event) => {
+              state.db = event.target.result;
+              resolve(state.db);
+            };
+            request.onerror = (event) => reject(event.target.error);
+          } catch (err) {
+            reject(err);
+          }
+        });
+      }
+
+      function dbGetAllSarees() {
+        return new Promise((resolve, reject) => {
+          const tx = state.db.transaction(STORE_NAME, 'readonly');
+          const req = tx.objectStore(STORE_NAME).getAll();
+          req.onsuccess = () => resolve(req.result || []);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbPutSaree(record) {
+        return new Promise((resolve, reject) => {
+          const tx = state.db.transaction(STORE_NAME, 'readwrite');
+          const req = tx.objectStore(STORE_NAME).put(record);
+          req.onsuccess = () => resolve(record);
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbPutManySarees(records) {
+        return new Promise((resolve, reject) => {
+          const tx = state.db.transaction(STORE_NAME, 'readwrite');
+          const store = tx.objectStore(STORE_NAME);
+          for (const rec of records) store.put(rec);
+          tx.oncomplete = () => resolve(records.length);
+          tx.onerror = () => reject(tx.error);
+        });
+      }
+
+      function dbDeleteSaree(id) {
+        return new Promise((resolve, reject) => {
+          const tx = state.db.transaction(STORE_NAME, 'readwrite');
+          const req = tx.objectStore(STORE_NAME).delete(id);
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      function dbClearAll() {
+        return new Promise((resolve, reject) => {
+          const tx = state.db.transaction(STORE_NAME, 'readwrite');
+          const req = tx.objectStore(STORE_NAME).clear();
+          req.onsuccess = () => resolve();
+          req.onerror = () => reject(req.error);
+        });
+      }
+
+      /**
+       * Bounded LRU ObjectURL manager so scrolling through 1,000+ sarees stays lean on mobile RAM.
+       */
+      function getImageUrlForSaree(saree) {
+        if (!saree || !saree.imageBlob) return '';
+        if (state.objectUrlMap.has(saree.id)) {
+          const existing = state.objectUrlMap.get(saree.id);
+          // Refresh recency in Map
+          state.objectUrlMap.delete(saree.id);
+          state.objectUrlMap.set(saree.id, existing);
+          return existing;
+        }
+        const url = URL.createObjectURL(saree.imageBlob);
+        state.objectUrlMap.set(saree.id, url);
+        pruneObjectUrlCache();
+        return url;
+      }
+
+      function pruneObjectUrlCache() {
+        if (state.objectUrlMap.size <= MAX_OBJECT_URLS) return;
+        for (const [id, url] of state.objectUrlMap.entries()) {
+          if (state.objectUrlMap.size <= MAX_OBJECT_URLS) break;
+          if (state.activeDomIds.has(id) || id === state.modalSareeId) continue;
+          URL.revokeObjectURL(url);
+          state.objectUrlMap.delete(id);
+        }
+      }
+
+      function revokeImageUrl(id) {
+        if (state.objectUrlMap.has(id)) {
+          URL.revokeObjectURL(state.objectUrlMap.get(id));
+          state.objectUrlMap.delete(id);
+        }
+        state.searchIndexCache.delete(id);
+      }
+
+      /**
+       * Compiles all saved sarees into contiguous Float32Array matrices + mean-centered neural vectors
+       * and pre-tokenized text indexes. Enables <10ms search across thousands of sarees.
+       */
+      function rebuildMemoryCaches() {
+        const N = state.sarees.length;
+        state.sareeMap.clear();
+        state.searchIndexCache.clear();
+
+        // Detect neural embedding dimensionality from first indexed saree
+        let neuralDim = 0;
+        for (let i = 0; i < N; i++) {
+          const emb = state.sarees[i].neuralEmbedding;
+          if (emb && emb.length > 0) {
+            neuralDim = emb.length;
+            break;
+          }
+        }
+
+        const hsv = new Float32Array(N * 72);
+        const hue = new Float32Array(N * 18);
+        const ring = new Float32Array(N * 12);
+        const hog = new Float32Array(N * 8);
+        const zone = new Float32Array(N * 6);
+        const texZari = new Float32Array(N * 2);
+        const hasNeural = new Uint8Array(N);
+        const neuralRaw = neuralDim > 0 ? new Float32Array(N * neuralDim) : null;
+        const neuralMean = neuralDim > 0 ? new Float32Array(neuralDim) : null;
+
+        let neuralValidCount = 0;
+
+        for (let i = 0; i < N; i++) {
+          const s = state.sarees[i];
+          state.sareeMap.set(s.id, s);
+
+          // 1. Pack CV feature vectors into flat typed arrays
+          const f = s.cvFeatures || {};
+          if (f.hsvHist && f.hsvHist.length === 72) hsv.set(f.hsvHist, i * 72);
+          if (f.hueHist && f.hueHist.length === 18) hue.set(f.hueHist, i * 18);
+          if (f.ringVec && f.ringVec.length === 12) ring.set(f.ringVec, i * 12);
+          if (f.hogHist && f.hogHist.length === 8) hog.set(f.hogHist, i * 8);
+          if (f.zoneVec && f.zoneVec.length === 6) zone.set(f.zoneVec, i * 6);
+          texZari[i * 2] = f.textureScore || 0;
+          texZari[i * 2 + 1] = f.zariRatio || 0;
+
+          // 2. Pack raw neural vectors & accumulate shop centroid
+          if (neuralDim > 0 && s.neuralEmbedding && s.neuralEmbedding.length === neuralDim) {
+            const offset = i * neuralDim;
+            let normSq = 0;
+            for (let d = 0; d < neuralDim; d++) {
+              const v = s.neuralEmbedding[d];
+              neuralRaw[offset + d] = v;
+              normSq += v * v;
+            }
+            if (normSq > 1e-6) {
+              const invNorm = 1 / Math.sqrt(normSq);
+              for (let d = 0; d < neuralDim; d++) {
+                const nv = neuralRaw[offset + d] * invNorm;
+                neuralRaw[offset + d] = nv;
+                neuralMean[d] += nv;
+              }
+              hasNeural[i] = 1;
+              neuralValidCount++;
+            }
+          }
+
+          // 3. Pre-tokenize text fields once for instant fuzzy search
+          const haystack = [
+            s.name,
+            s.category,
+            s.rack,
+            s.notes,
+            ...(s.colorTags || []),
+            String(s.sellingPrice),
+            String(s.maxDiscountPrice),
+          ].join(' ').toLowerCase();
+
+          state.searchIndexCache.set(s.id, {
+            haystack,
+            words: haystack.split(/[\s,/\-_]+/).filter(Boolean),
+          });
+        }
+
+        // 4. Compute Mean-Centered Neural Matrix (eliminates shared "fabric" bias among thousands of similar sarees)
+        let neuralCentered = null;
+        if (neuralDim > 0 && neuralValidCount >= 6) {
+          for (let d = 0; d < neuralDim; d++) {
+            neuralMean[d] /= neuralValidCount;
+          }
+          neuralCentered = new Float32Array(N * neuralDim);
+          for (let i = 0; i < N; i++) {
+            if (!hasNeural[i]) continue;
+            const offset = i * neuralDim;
+            let normSq = 0;
+            for (let d = 0; d < neuralDim; d++) {
+              const diff = neuralRaw[offset + d] - neuralMean[d];
+              neuralCentered[offset + d] = diff;
+              normSq += diff * diff;
+            }
+            const invNorm = normSq > 1e-8 ? 1 / Math.sqrt(normSq) : 0;
+            for (let d = 0; d < neuralDim; d++) {
+              neuralCentered[offset + d] *= invNorm;
+            }
+          }
+        }
+
+        state.matrix = {
+          count: N,
+          sareeRefs: state.sarees,
+          hsv,
+          hue,
+          ring,
+          hog,
+          zone,
+          texZari,
+          neuralRaw,
+          neuralCentered,
+          neuralMean: neuralValidCount >= 6 ? neuralMean : null,
+          neuralDim,
+          neuralValidCount,
+          hasNeural,
+        };
+      }
+
+      /* ===================================================================
+       * 4. v3 INTELLIGENT VISION LAYER (HIGH-DISCRIMINATION TEXTILE ENGINE)
+       *    (A) MobileNet v2 (alpha=1.0) 3-Crop Fusion (Full + Center Weave + Border/Pallu)
+       *    (B) Mild Gray-World White Balance + Center-Weighted Smoothed 72-bin HSV + 18-bin Hue
+       *    (C) 8-Bin Gradient Orientation Histogram (Weave HOG: Stripes/Checks/Butis/Florals)
+       *    (D) Body-vs-Border Color Separation Vector + Concentric Rings
+       *    (E) Weave Edge Density + Metallic Gold/Zari Ratio
+       * =================================================================== */
+
+      async function waitForTfScripts(timeoutMs = 8000) {
+        const start = Date.now();
+        while ((typeof tf === 'undefined' || typeof mobilenet === 'undefined') && (Date.now() - start) < timeoutMs) {
+          await new Promise(r => setTimeout(r, 150));
+        }
+        return typeof tf !== 'undefined' && typeof mobilenet !== 'undefined';
+      }
+
+      async function loadMobileNetEngine() {
+        const dot = document.getElementById('aiStatusDot');
+        const text = document.getElementById('aiStatusText');
+        try {
+          text.textContent = 'Loading High-Precision AI...';
+          const available = await waitForTfScripts();
+          if (!available) throw new Error('Offline mode');
+
+          await tf.ready();
+          // Full alpha=1.0 MobileNet v2 offers much finer discrimination for subtle embroidery & weave motifs
+          state.mobileNetModel = await mobilenet.load({ version: 2, alpha: 1.0 });
+
+          // Pre-warm WebGL shaders so first camera scan is instantaneous
+          tf.tidy(() => {
+            const dummy = tf.zeros([1, 224, 224, 3]);
+            state.mobileNetModel.infer(dummy, true);
+          });
+
+          state.mobileNetReady = true;
+          dot.className = 'w-2 h-2 rounded-full bg-emerald-500';
+          text.textContent = 'Hybrid AI v3 (High-Accuracy) Ready';
+          updateStorageStats();
+
+          backfillAndUpgradeDataset(false);
+        } catch (err) {
+          console.warn('MobileNet unavailable, running offline v3 Weave & Color CV engine:', err);
+          state.mobileNetReady = false;
+          dot.className = 'w-2 h-2 rounded-full bg-amber-500';
+          text.textContent = 'Offline Weave & Color Vision v3';
+          updateStorageStats();
+
+          backfillAndUpgradeDataset(false);
+        }
+      }
+
+      function rgbToHsv(r, g, b) {
+        const rn = r / 255, gn = g / 255, bn = b / 255;
+        const max = Math.max(rn, gn, bn);
+        const min = Math.min(rn, gn, bn);
+        const d = max - min;
+        let h = 0;
+        if (d !== 0) {
+          if (max === rn) h = ((gn - bn) / d) % 6;
+          else if (max === gn) h = (bn - rn) / d + 2;
+          else h = (rn - gn) / d + 4;
+          h = Math.round(h * 60);
+          if (h < 0) h += 360;
+        }
+        return { h, s: max === 0 ? 0 : d / max, v: max };
+      }
+
+      function smoothCircularHueBins(arr, stride = 1) {
+        const numHues = Math.floor(arr.length / stride);
+        const out = new Float32Array(arr.length);
+        for (let h = 0; h < numHues; h++) {
+          const prev = (h + numHues - 1) % numHues;
+          const next = (h + 1) % numHues;
+          for (let s = 0; s < stride; s++) {
+            out[h * stride + s] =
+              0.16 * arr[prev * stride + s] +
+              0.68 * arr[h * stride + s] +
+              0.16 * arr[next * stride + s];
+          }
+        }
+        return Array.from(out, v => Math.round(v * 100000) / 100000);
+      }
+
+      /**
+       * Extracts complete v3 visual signature from a saree image Blob.
+       */
+      async function extractVisualSignature(imageBlob) {
+        const img = await blobToImage(imageBlob);
+
+        const SIZE = 96;
+        const iw = img.naturalWidth || img.width;
+        const ih = img.naturalHeight || img.height;
+        const cropSide = Math.min(iw, ih);
+        const sx = Math.floor((iw - cropSide) / 2);
+        const sy = Math.floor((ih - cropSide) / 2);
+
+        analysisCtx.clearRect(0, 0, SIZE, SIZE);
+        analysisCtx.drawImage(img, sx, sy, cropSide, cropSide, 0, 0, SIZE, SIZE);
+        const { data } = analysisCtx.getImageData(0, 0, SIZE, SIZE);
+
+        const totalPixels = SIZE * SIZE;
+        const lum = new Float32Array(totalPixels);
+        const lumHist = new Uint32Array(256);
+
+        // Pass 1: Compute exposure percentiles & mild Gray-World channel balance (bridges warm vs cool shop lighting)
+        let meanR = 0, meanG = 0, meanB = 0;
+        for (let i = 0, p = 0; p < totalPixels; i += 4, p++) {
+          const r = data[i], g = data[i + 1], b = data[i + 2];
+          meanR += r; meanG += g; meanB += b;
+          const l = Math.round(0.299 * r + 0.587 * g + 0.114 * b);
+          lum[p] = l / 255;
+          lumHist[l]++;
+        }
+        meanR /= totalPixels; meanG /= totalPixels; meanB /= totalPixels;
+        const avgGray = (meanR + meanG + meanB) / 3 || 128;
+        // Blend only 28% Gray-World gain (clamped) so true vibrant saree shades stay authentic while lamp tints soften
+        const gainR = 1 + 0.28 * (Math.max(0.75, Math.min(1.30, avgGray / Math.max(1, meanR))) - 1);
+        const gainG = 1 + 0.28 * (Math.max(0.75, Math.min(1.30, avgGray / Math.max(1, meanG))) - 1);
+        const gainB = 1 + 0.28 * (Math.max(0.75, Math.min(1.30, avgGray / Math.max(1, meanB))) - 1);
+
+        let cum = 0, pLow = 0, pHigh = 255;
+        for (let i = 0; i < 256; i++) {
+          cum += lumHist[i];
+          if (pLow === 0 && cum >= totalPixels * 0.04) pLow = i;
+          if (cum >= totalPixels * 0.96) { pHigh = i; break; }
+        }
+        const vMin = pLow / 255;
+        const vSpan = Math.max(0.25, (pHigh - pLow) / 255);
+
+        // Pass 2: Extract Center-Weighted HSV, Hue, Rings, Body-vs-Border Zone, Zari & Dominant Colors
+        const hsvRaw = new Float32Array(72);
+        const hueRaw = new Float32Array(18);
+        const colorBuckets = new Map();
+        const colorTagCounts = new Map();
+
+        const rings = [
+          { r: 0, g: 0, b: 0, s: 0, count: 0 },
+          { r: 0, g: 0, b: 0, s: 0, count: 0 },
+          { r: 0, g: 0, b: 0, s: 0, count: 0 },
+        ];
+        // Body (upper-center 65%) vs Border/Pallu (bottom 25% + outer edge strip)
+        const bodyZone = { r: 0, g: 0, b: 0, count: 0 };
+        const borderZone = { r: 0, g: 0, b: 0, count: 0 };
+
+        let totalWeight = 0;
+        let hueWeightSum = 0;
+        let zariWeight = 0;
+        const half = (SIZE - 1) / 2;
+
+        for (let y = 0; y < SIZE; y++) {
+          const dy = (y - half) / half;
+          const isBorderBand = (y >= SIZE * 0.74 || y <= SIZE * 0.10);
+          for (let x = 0; x < SIZE; x++) {
+            const dx = (x - half) / half;
+            const r2 = dx * dx + dy * dy;
+
+            const w = r2 <= 0.49 ? 2.2 : (r2 <= 1.0 ? 1.0 : 0.45);
+            const ringIdx = r2 <= 0.36 ? 0 : (r2 <= 0.85 ? 1 : 2);
+
+            const idx = (y * SIZE + x) * 4;
+            const r = Math.min(255, data[idx] * gainR);
+            const g = Math.min(255, data[idx + 1] * gainG);
+            const b = Math.min(255, data[idx + 2] * gainB);
+
+            const { h, s, v } = rgbToHsv(r, g, b);
+            const vNorm = Math.max(0, Math.min(1, (v - vMin * 0.35) / Math.max(0.65, vSpan + 0.25)));
+
+            const hBin = Math.min(17, Math.floor(h / 20));
+            let svBucket;
+            if (s < 0.20) svBucket = vNorm < 0.52 ? 0 : 1;
+            else svBucket = vNorm < 0.54 ? 2 : 3;
+
+            hsvRaw[hBin * 4 + svBucket] += w;
+            totalWeight += w;
+
+            const hw = w * (0.12 + s * 0.88);
+            hueRaw[hBin] += hw;
+            hueWeightSum += hw;
+
+            if (h >= 28 && h <= 60 && s >= 0.34 && vNorm >= 0.44) {
+              zariWeight += w;
+            }
+
+            const ring = rings[ringIdx];
+            ring.r += r; ring.g += g; ring.b += b; ring.s += s; ring.count++;
+
+            if (isBorderBand) {
+              borderZone.r += r; borderZone.g += g; borderZone.b += b; borderZone.count++;
+            } else if (x >= SIZE * 0.15 && x <= SIZE * 0.85) {
+              bodyZone.r += r; bodyZone.g += g; bodyZone.b += b; bodyZone.count++;
+            }
+
+            const qr = Math.round(r / 24) * 24;
+            const qg = Math.round(g / 24) * 24;
+            const qb = Math.round(b / 24) * 24;
+            const key = `${qr},${qg},${qb}`;
+            const cur = colorBuckets.get(key) || { r: 0, g: 0, b: 0, count: 0, weight: 0 };
+            cur.r += r; cur.g += g; cur.b += b; cur.count++;
+            cur.weight += w * (0.45 + s * 0.8);
+            colorBuckets.set(key, cur);
+
+            if ((x + y) % 2 === 0 && r2 <= 1.0) {
+              const cname = getColorNameFromHsv(h, s, vNorm);
+              colorTagCounts.set(cname, (colorTagCounts.get(cname) || 0) + w);
+            }
+          }
+        }
+
+        for (let i = 0; i < hsvRaw.length; i++) hsvRaw[i] /= (totalWeight || 1);
+        for (let i = 0; i < hueRaw.length; i++) hueRaw[i] /= (hueWeightSum || 1);
+
+        const hsvHist = smoothCircularHueBins(hsvRaw, 4);
+        const hueHist = smoothCircularHueBins(hueRaw, 1);
+
+        const ringVec = [];
+        for (const rg of rings) {
+          const n = rg.count || 1;
+          ringVec.push(
+            Number((rg.r / n / 255).toFixed(4)),
+            Number((rg.g / n / 255).toFixed(4)),
+            Number((rg.b / n / 255).toFixed(4)),
+            Number((rg.s / n).toFixed(4))
+          );
+        }
+
+        const bn = bodyZone.count || 1;
+        const brn = borderZone.count || 1;
+        const zoneVec = [
+          Number((bodyZone.r / bn / 255).toFixed(4)),
+          Number((bodyZone.g / bn / 255).toFixed(4)),
+          Number((bodyZone.b / bn / 255).toFixed(4)),
+          Number((borderZone.r / brn / 255).toFixed(4)),
+          Number((borderZone.g / brn / 255).toFixed(4)),
+          Number((borderZone.b / brn / 255).toFixed(4)),
+        ];
+
+        // Pass 3: 8-Bin Weave Orientation Histogram (HOG-lite) + Edge Density
+        // Separates stripes, checks, diagonal weaves, dots, and organic floral motifs
+        const hogRaw = new Float32Array(8);
+        let hogSum = 0;
+        let edgeAccum = 0;
+        let edgeSamples = 0;
+
+        for (let y = 8; y < SIZE - 8; y++) {
+          for (let x = 8; x < SIZE - 8; x++) {
+            const gx = lum[y * SIZE + (x + 1)] - lum[y * SIZE + (x - 1)];
+            const gy = lum[(y + 1) * SIZE + x] - lum[(y - 1) * SIZE + x];
+            const mag = Math.hypot(gx, gy);
+            edgeAccum += mag;
+            edgeSamples++;
+            if (mag > 0.03) {
+              let angle = Math.atan2(gy, gx); // -PI..PI
+              if (angle < 0) angle += Math.PI; // Unsigned orientation 0..PI
+              const bin = Math.min(7, Math.floor((angle / Math.PI) * 8));
+              hogRaw[bin] += mag;
+              hogSum += mag;
+            }
+          }
+        }
+        const hogHist = Array.from(hogRaw, v => Number((hogSum > 0 ? v / hogSum : 0.125).toFixed(5)));
+        const textureScore = Number(Math.min(1, (edgeAccum / Math.max(1, edgeSamples)) * 2.8).toFixed(4));
+        const zariRatio = Number(Math.min(1, zariWeight / Math.max(1, totalWeight)).toFixed(4));
+
+        // Top 3 distinct dominant swatches
+        const sortedBuckets = Array.from(colorBuckets.values()).sort((a, b) => b.weight - a.weight);
+        const dominantColors = [];
+        const pickedRgb = [];
+        for (const bucket of sortedBuckets) {
+          const ar = bucket.r / bucket.count;
+          const ag = bucket.g / bucket.count;
+          const ab = bucket.b / bucket.count;
+          const tooClose = pickedRgb.some(p => Math.hypot(p.r - ar, p.g - ag, p.b - ab) < 48);
+          if (!tooClose) {
+            pickedRgb.push({ r: ar, g: ag, b: ab });
+            dominantColors.push(rgbToHex(ar, ag, ab));
+          }
+          if (dominantColors.length >= 3) break;
+        }
+
+        const colorTags = Array.from(colorTagCounts.entries())
+          .sort((a, b) => b[1] - a[1])
+          .slice(0, 3)
+          .map(entry => entry[0]);
+
+        // Pass 4: 3-Crop Deep MobileNet v2 (alpha=1.0) Embedding
+        let neuralEmbedding = null;
+        if (state.mobileNetReady && state.mobileNetModel) {
+          try {
+            neuralEmbedding = await extractMobileNetEmbedding(img);
+          } catch (e) {
+            console.warn('MobileNet inference fallback:', e);
+          }
+        }
+
+        return {
+          cvVersion: FEATURE_VERSION,
+          dominantColors,
+          colorTags,
+          cvFeatures: { hsvHist, hueHist, ringVec, hogHist, zoneVec, textureScore, zariRatio },
+          neuralEmbedding,
+        };
+      }
+
+      /**
+       * Runs 3-Crop Multi-Scale MobileNet v2 (alpha=1.0) feature extraction:
+       *  1. Full centered square (45%): overall saree drape & layout
+       *  2. Center 65% zoom (35%): close-up body weave / buti / print motifs
+       *  3. Lower border 65% crop (20%): zari border & pallu pattern
+       */
+      async function extractMobileNetEmbedding(imgElement) {
+        const iw = imgElement.naturalWidth || imgElement.width;
+        const ih = imgElement.naturalHeight || imgElement.height;
+        const minSide = Math.min(iw, ih);
+
+        const inferRegion = (ratio, yAlign) => {
+          const side = Math.max(16, Math.round(minSide * ratio));
+          const sx = Math.floor((iw - side) / 2);
+          const sy = yAlign === 'bottom'
+            ? Math.max(0, ih - side)
+            : Math.floor((ih - side) / 2);
+          neuralCtx.clearRect(0, 0, 224, 224);
+          neuralCtx.drawImage(imgElement, sx, sy, side, side, 0, 0, 224, 224);
+          return tf.tidy(() => {
+            const act = state.mobileNetModel.infer(neuralCanvas, true).flatten();
+            return act.div(act.norm().add(1e-8));
+          });
+        };
+
+        return tf.tidy(() => {
+          const embFull = inferRegion(1.0, 'center');
+          const embCenter = inferRegion(0.65, 'center');
+          const embBorder = inferRegion(0.65, 'bottom');
+
+          const fused = embFull.mul(0.45).add(embCenter.mul(0.35)).add(embBorder.mul(0.20));
+          const normalized = fused.div(fused.norm().add(1e-8));
+          return Array.from(normalized.dataSync(), v => Math.round(v * 1000) / 1000);
+        });
+      }
+
+      /**
+       * Non-blocking background job with live progress indicator to upgrade older records to v3.
+       */
+      async function backfillAndUpgradeDataset(forceAll = false) {
+        if (state.isIndexing) return;
+        state.isIndexing = true;
+
+        const wrap = document.getElementById('indexProgressWrap');
+        const bar = document.getElementById('indexProgressBar');
+        const txt = document.getElementById('indexProgressText');
+        const pctEl = document.getElementById('indexProgressPct');
+
+        const toProcess = state.sarees.filter(s =>
+          s.imageBlob && (
+            forceAll ||
+            s.cvVersion !== FEATURE_VERSION ||
+            !s.cvFeatures?.hogHist ||
+            !s.cvFeatures?.zoneVec ||
+            (state.mobileNetReady && !s.neuralEmbedding)
+          )
+        );
+
+        let updated = 0;
+        const total = toProcess.length;
+
+        try {
+          if (total > 0 && (forceAll || total >= 5)) {
+            wrap.classList.remove('hidden');
+          }
+
+          for (let i = 0; i < total; i++) {
+            const saree = toProcess[i];
+            try {
+              const sig = await extractVisualSignature(saree.imageBlob);
+              saree.cvVersion = sig.cvVersion;
+              saree.dominantColors = sig.dominantColors;
+              saree.colorTags = sig.colorTags;
+              saree.cvFeatures = sig.cvFeatures;
+              if (sig.neuralEmbedding) saree.neuralEmbedding = sig.neuralEmbedding;
+              await dbPutSaree(saree);
+              updated++;
+
+              if (total > 0) {
+                const pct = Math.round(((i + 1) / total) * 100);
+                bar.style.width = `${pct}%`;
+                pctEl.textContent = `${pct}%`;
+                txt.textContent = `Indexing v3 signatures (${i + 1} / ${total})...`;
+              }
+              await yieldToMain();
+            } catch (err) {
+              console.warn('Re-index skipped for', saree.id, err);
+            }
+          }
+
+          if (updated > 0) {
+            rebuildMemoryCaches();
+            updateStorageStats();
+            if (forceAll) {
+              showToast(`Rebuilt v3 AI index for ${updated} sarees!`, 'success');
+            }
+          } else if (forceAll) {
+            showToast('All sarees are already using the latest v3 index.', 'info');
+          }
+        } finally {
+          state.isIndexing = false;
+          setTimeout(() => wrap.classList.add('hidden'), 600);
+        }
+      }
+
+      /* ===================================================================
+       * 5. HIGH-SPEED MATRIX VISUAL RETRIEVAL + FUZZY TEXT SEARCH
+       * =================================================================== */
+
+      /**
+       * Ultra-fast vectorized visual scoring across the contiguous Float32Array matrix.
+       * Scans 1,000–5,000+ sarees in milliseconds with mean-centered cosine discrimination.
+       */
+      function rankVisualMatchesFast(querySig, excludeId = null, categoryFilter = 'All') {
+        const m = state.matrix;
+        const N = m.count;
+        const fA = querySig?.cvFeatures;
+        if (!N || !fA) return { ranked: [], elapsedMs: 0 };
+
+        const t0 = performance.now();
+
+        const qHsv = Float32Array.from(fA.hsvHist);
+        const qHue = Float32Array.from(fA.hueHist);
+        const qRing = Float32Array.from(fA.ringVec);
+        const qHog = Float32Array.from(fA.hogHist);
+        const qZone = Float32Array.from(fA.zoneVec);
+        const qTex = fA.textureScore || 0;
+        const qZari = fA.zariRatio || 0;
+
+        // Prepare L2-normalized raw AND mean-centered query neural vectors
+        let qNeuralRaw = null;
+        let qNeuralCentered = null;
+        const dim = m.neuralDim;
+
+        if (querySig.neuralEmbedding && dim > 0 && querySig.neuralEmbedding.length === dim) {
+          qNeuralRaw = Float32Array.from(querySig.neuralEmbedding);
+          let nSq = 0;
+          for (let d = 0; d < dim; d++) nSq += qNeuralRaw[d] * qNeuralRaw[d];
+          const invN = nSq > 1e-8 ? 1 / Math.sqrt(nSq) : 0;
+          for (let d = 0; d < dim; d++) qNeuralRaw[d] *= invN;
+
+          if (m.neuralMean && m.neuralCentered) {
+            qNeuralCentered = new Float32Array(dim);
+            let cSq = 0;
+            for (let d = 0; d < dim; d++) {
+              const diff = qNeuralRaw[d] - m.neuralMean[d];
+              qNeuralCentered[d] = diff;
+              cSq += diff * diff;
+            }
+            const invC = cSq > 1e-8 ? 1 / Math.sqrt(cSq) : 0;
+            for (let d = 0; d < dim; d++) qNeuralCentered[d] *= invC;
+          }
+        }
+
+        const results = [];
+        const useCatFilter = categoryFilter && categoryFilter !== 'All';
+
+        for (let i = 0; i < N; i++) {
+          const saree = m.sareeRefs[i];
+          if (excludeId && saree.id === excludeId) continue;
+          if (useCatFilter && (saree.category || '').trim() !== categoryFilter) continue;
+
+          // 1. Color Similarity (Bhattacharyya overlap on HSV + Hue)
+          let hsvSim = 0;
+          const hsvOff = i * 72;
+          for (let k = 0; k < 72; k++) {
+            const a = qHsv[k], b = m.hsv[hsvOff + k];
+            if (a > 0 && b > 0) hsvSim += Math.sqrt(a * b);
+          }
+          let hueSim = 0;
+          const hueOff = i * 18;
+          for (let k = 0; k < 18; k++) {
+            const a = qHue[k], b = m.hue[hueOff + k];
+            if (a > 0 && b > 0) hueSim += Math.sqrt(a * b);
+          }
+          const colorSim = Math.min(1, 0.62 * hsvSim + 0.38 * hueSim);
+
+          // 2. Weave & Pattern Structure (8-bin HOG orientation + Edge Density + Zari ratio)
+          let hogSim = 0;
+          const hogOff = i * 8;
+          for (let k = 0; k < 8; k++) {
+            const a = qHog[k], b = m.hog[hogOff + k];
+            if (a > 0 && b > 0) hogSim += Math.sqrt(a * b);
+          }
+          const texDiff = Math.abs(qTex - m.texZari[i * 2]);
+          const zariDiff = Math.abs(qZari - m.texZari[i * 2 + 1]);
+          const weaveSim = Math.max(0, Math.min(1, 0.56 * hogSim + 0.24 * Math.max(0, 1 - texDiff * 1.4) + 0.20 * Math.max(0, 1 - zariDiff * 1.6)));
+
+          // 3. Spatial Layout (Concentric Rings + Body vs Border Zone Contrast)
+          let ringSq = 0;
+          const ringOff = i * 12;
+          for (let k = 0; k < 12; k++) {
+            const diff = qRing[k] - m.ring[ringOff + k];
+            ringSq += diff * diff;
+          }
+          const ringSim = Math.max(0, 1 - Math.sqrt(ringSq / 12) * 1.85);
+
+          let zoneSq = 0;
+          const zoneOff = i * 6;
+          for (let k = 0; k < 6; k++) {
+            const diff = qZone[k] - m.zone[zoneOff + k];
+            zoneSq += diff * diff;
+          }
+          const zoneSim = Math.max(0, 1 - Math.sqrt(zoneSq / 6) * 1.75);
+          const layoutSim = 0.50 * ringSim + 0.50 * zoneSim;
+
+          // 4. Deep Neural Motif Similarity (Mean-Centered + Calibrated Raw Hybrid)
+          let finalScore;
+          let patternPct;
+          let mode;
+
+          if (qNeuralRaw && m.hasNeural[i]) {
+            const nOff = i * dim;
+            let rawDot = 0;
+            for (let d = 0; d < dim; d++) rawDot += qNeuralRaw[d] * m.neuralRaw[nOff + d];
+            const calRaw = Math.max(0, Math.min(1, (rawDot - 0.26) / 0.72));
+
+            let neuralScore = calRaw;
+            if (qNeuralCentered && m.neuralCentered) {
+              let cenDot = 0;
+              for (let d = 0; d < dim; d++) cenDot += qNeuralCentered[d] * m.neuralCentered[nOff + d];
+              // Centered cosine ranges [-1..1] where 0 = average saree, 1 = identical unique motifs
+              const calCen = Math.max(0, Math.min(1, (cenDot + 0.15) / 1.15));
+              neuralScore = 0.65 * calCen + 0.35 * calRaw;
+              mode = 'AI v3 (Mean-Centered)';
+            } else {
+              mode = 'AI v3 (3-Crop Neural)';
+            }
+
+            // Combine Neural Motifs (46%) + Color (28%) + Weave HOG/Zari (14%) + Body/Border Layout (12%)
+            const rawFusion = (0.46 * neuralScore) + (0.28 * colorSim) + (0.14 * weaveSim) + (0.12 * layoutSim);
+            // Soft color-consistency gate prevents wrong-color sarees with similar patterns from ranking #1
+            const colorGate = 0.70 + 0.30 * colorSim;
+            finalScore = rawFusion * colorGate;
+            patternPct = Math.round(neuralScore * 100);
+          } else {
+            finalScore = (0.50 * colorSim) + (0.26 * weaveSim) + (0.24 * layoutSim);
+            patternPct = Math.round(weaveSim * 100);
+            mode = 'Weave & Color CV v3';
+          }
+
+          results.push({
+            saree,
+            score: Math.round(Math.max(0, Math.min(1, finalScore)) * 100),
+            colorPct: Math.round(colorSim * 100),
+            weavePct: Math.round(weaveSim * 100),
+            patternPct,
+            mode,
+          });
+        }
+
+        results.sort((a, b) => b.score - a.score);
+        return {
+          ranked: results,
+          elapsedMs: Math.max(1, Math.round(performance.now() - t0)),
+        };
+      }
+
+      function levenshtein(a, b) {
+        if (a === b) return 0;
+        if (!a.length) return b.length;
+        if (!b.length) return a.length;
+        const dp = Array.from({ length: a.length + 1 }, (_, i) => i);
+        for (let j = 1; j <= b.length; j++) {
+          let prev = dp[0];
+          dp[0] = j;
+          for (let i = 1; i <= a.length; i++) {
+            const temp = dp[i];
+            dp[i] = Math.min(
+              dp[i] + 1,
+              dp[i - 1] + 1,
+              prev + (a[i - 1] === b[j - 1] ? 0 : 1)
+            );
+            prev = temp;
+          }
+        }
+        return dp[a.length];
+      }
+
+      function computeTextRelevance(saree, query) {
+        const q = query.trim().toLowerCase();
+        if (!q) return 100;
+
+        const indexed = state.searchIndexCache.get(saree.id);
+        const haystack = indexed ? indexed.haystack : String(saree.name || '').toLowerCase();
+        const targetWords = indexed ? indexed.words : haystack.split(/\s+/);
+
+        if (haystack.includes(q)) return 100;
+
+        const queryTokens = q.split(/\s+/).filter(Boolean);
+        let matchedPoints = 0;
+
+        for (const qt of queryTokens) {
+          if (/^\d{3,6}$/.test(qt)) {
+            const targetPrice = Number(qt);
+            const diffSell = Math.abs(saree.sellingPrice - targetPrice) / Math.max(1, targetPrice);
+            const diffDisc = Math.abs(saree.maxDiscountPrice - targetPrice) / Math.max(1, targetPrice);
+            if (Math.min(diffSell, diffDisc) <= 0.15) {
+              matchedPoints += 0.95;
+              continue;
+            }
+          }
+
+          let bestWordScore = 0;
+          for (const tw of targetWords) {
+            if (tw.startsWith(qt)) {
+              bestWordScore = Math.max(bestWordScore, 0.95);
+              break;
+            } else if (tw.includes(qt)) {
+              bestWordScore = Math.max(bestWordScore, 0.85);
+            } else if (qt.length >= 3 && Math.abs(qt.length - tw.length) <= 3) {
+              const dist = levenshtein(qt, tw);
+              const maxLen = Math.max(qt.length, tw.length);
+              const sim = 1 - dist / maxLen;
+              if (sim >= 0.65) {
+                bestWordScore = Math.max(bestWordScore, sim * 0.85);
+              }
+            }
+          }
+          matchedPoints += bestWordScore;
+        }
+
+        const avg = matchedPoints / queryTokens.length;
+        return avg >= 0.55 ? Math.round(avg * 95) : 0;
+      }
+
+      /* ===================================================================
+       * 6. PROCEDURAL DEMO SAREE GENERATOR (Zero external URLs)
+       * =================================================================== */
+      async function generateProceduralSareeBlob(config) {
+        const canvas = document.createElement('canvas');
+        canvas.width = 480;
+        canvas.height = 360;
+        const ctx = canvas.getContext('2d');
+
+        const grad = ctx.createLinearGradient(0, 0, 480, 360);
+        grad.addColorStop(0, config.base1);
+        grad.addColorStop(0.5, config.base2);
+        grad.addColorStop(1, config.base1);
+        ctx.fillStyle = grad;
+        ctx.fillRect(0, 0, 480, 360);
+
+        ctx.strokeStyle = 'rgba(255,255,255,0.06)';
+        ctx.lineWidth = 1;
+        for (let y = 0; y < 360; y += 6) {
+          ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(480, y); ctx.stroke();
+        }
+
+        ctx.fillStyle = config.accent;
+        if (config.pattern === 'buti') {
+          for (let y = 38; y < 270; y += 46) {
+            for (let x = 35 + ((y / 46) % 2) * 24; x < 460; x += 56) {
+              ctx.beginPath();
+              ctx.ellipse(x, y, 7, 11, Math.PI / 6, 0, Math.PI * 2);
+              ctx.fill();
+            }
+          }
+        } else if (config.pattern === 'bandhani') {
+          for (let y = 28; y < 275; y += 30) {
+            for (let x = 25; x < 460; x += 34) {
+              ctx.beginPath();
+              ctx.arc(x + ((y % 60) ? 14 : 0), y, 4.5, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.strokeStyle = '#ffffff';
+              ctx.lineWidth = 1.5;
+              ctx.stroke();
+            }
+          }
+        } else if (config.pattern === 'stripes') {
+          ctx.fillStyle = config.accent;
+          for (let x = 0; x < 480; x += 48) {
+            ctx.globalAlpha = 0.25;
+            ctx.fillRect(x, 0, 14, 285);
+            ctx.globalAlpha = 1;
+          }
+        } else if (config.pattern === 'floral') {
+          for (let y = 45; y < 265; y += 65) {
+            for (let x = 50; x < 450; x += 75) {
+              for (let a = 0; a < 5; a++) {
+                const ang = (a * Math.PI * 2) / 5;
+                ctx.beginPath();
+                ctx.arc(x + Math.cos(ang) * 10, y + Math.sin(ang) * 10, 7, 0, Math.PI * 2);
+                ctx.fill();
+              }
+              ctx.fillStyle = '#fef3c7';
+              ctx.beginPath(); ctx.arc(x, y, 4, 0, Math.PI * 2); ctx.fill();
+              ctx.fillStyle = config.accent;
+            }
+          }
+        }
+
+        ctx.fillStyle = config.borderBg;
+        ctx.fillRect(0, 280, 480, 80);
+
+        ctx.fillStyle = config.accent;
+        ctx.fillRect(0, 280, 480, 7);
+        ctx.fillRect(0, 348, 480, 6);
+
+        for (let x = 14; x < 470; x += 28) {
+          ctx.beginPath();
+          ctx.moveTo(x, 296);
+          ctx.lineTo(x + 11, 315);
+          ctx.lineTo(x, 336);
+          ctx.lineTo(x - 11, 315);
+          ctx.closePath();
+          ctx.fill();
+        }
+
+        return await new Promise(resolve => canvas.toBlob(resolve, 'image/jpeg', 0.85));
+      }
+
+      async function loadDemoSarees() {
+        const samples = [
+          {
+            name: 'Royal Crimson Banarasi Katan Silk',
+            category: 'Banarasi Silk',
+            rack: 'Shelf A-1',
+            sellingPrice: 6800,
+            purchasedPrice: 4300,
+            maxDiscountPrice: 5600,
+            notes: 'Heavy antique gold zari border with bridal pallu.',
+            art: { base1: '#8b1224', base2: '#b91c2e', accent: '#eab308', borderBg: '#4c0519', pattern: 'buti' }
+          },
+          {
+            name: 'Peacock Teal Kanjeevaram Zari Silk',
+            category: 'Kanjeevaram Silk',
+            rack: 'Shelf A-3',
+            sellingPrice: 9500,
+            purchasedPrice: 6400,
+            maxDiscountPrice: 8200,
+            notes: 'Pure mulberry weave with contrast temple border.',
+            art: { base1: '#0f5c63', base2: '#0d7a7f', accent: '#facc15', borderBg: '#3b0764', pattern: 'stripes' }
+          },
+          {
+            name: 'Jaipuri Mustard Bandhani Georgette',
+            category: 'Bandhani / Bandhej',
+            rack: 'Rack B-2',
+            sellingPrice: 2850,
+            purchasedPrice: 1650,
+            maxDiscountPrice: 2250,
+            notes: 'Traditional hand-tied dots, lightweight festive drape.',
+            art: { base1: '#ca8a04', base2: '#eab308', accent: '#dc2626', borderBg: '#991b1b', pattern: 'bandhani' }
+          },
+          {
+            name: 'Blush Rose Pastel Floral Organza',
+            category: 'Organza',
+            rack: 'Counter C-1',
+            sellingPrice: 3400,
+            purchasedPrice: 2050,
+            maxDiscountPrice: 2750,
+            notes: 'Soft translucent organza with floral print & scalloped zari.',
+            art: { base1: '#f472b6', base2: '#fbcfe8', accent: '#be185d', borderBg: '#831843', pattern: 'floral' }
+          },
+          {
+            name: 'Emerald Green Maheshwari Silk Cotton',
+            category: 'Maheshwari Silk',
+            rack: 'Shelf B-4',
+            sellingPrice: 4200,
+            purchasedPrice: 2700,
+            maxDiscountPrice: 3500,
+            notes: 'Classic MP handloom reversible zari border.',
+            art: { base1: '#065f46', base2: '#047857', accent: '#fbbf24', borderBg: '#78350f', pattern: 'buti' }
+          }
+        ];
+
+        showToast('Generating 5 patterned sample sarees...', 'info');
+        const records = [];
+        for (const item of samples) {
+          const blob = await generateProceduralSareeBlob(item.art);
+          const sig = await extractVisualSignature(blob);
+          records.push({
+            id: generateId(),
+            name: item.name,
+            category: item.category,
+            rack: item.rack,
+            notes: item.notes,
+            sellingPrice: item.sellingPrice,
+            purchasedPrice: item.purchasedPrice,
+            maxDiscountPrice: item.maxDiscountPrice,
+            imageBlob: blob,
+            cvVersion: sig.cvVersion,
+            dominantColors: sig.dominantColors,
+            colorTags: sig.colorTags,
+            cvFeatures: sig.cvFeatures,
+            neuralEmbedding: sig.neuralEmbedding,
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+          });
+          await yieldToMain();
+        }
+        await dbPutManySarees(records);
+        await refreshCatalogFromDB();
+        showToast('5 sample sarees added & indexed!', 'success');
+      }
+
+      /* ===================================================================
+       * 7. CAMERA MANAGEMENT (Live Rear Camera + Battery-Safe Teardown)
+       * =================================================================== */
+      function stopAllCameras() {
+        if (state.scanStream) {
+          state.scanStream.getTracks().forEach(t => t.stop());
+          state.scanStream = null;
+        }
+        const scanVideo = document.getElementById('scanVideo');
+        if (scanVideo) {
+          scanVideo.srcObject = null;
+          scanVideo.classList.add('hidden');
+        }
+        document.getElementById('liveCameraControls')?.classList.add('hidden');
+        document.getElementById('scanGuideOverlay')?.classList.add('hidden');
+
+        if (state.formStream) {
+          state.formStream.getTracks().forEach(t => t.stop());
+          state.formStream = null;
+        }
+        const formVideo = document.getElementById('formCameraVideo');
+        if (formVideo) {
+          formVideo.srcObject = null;
+          formVideo.classList.add('hidden');
+        }
+        document.getElementById('formCameraSnapRow')?.classList.add('hidden');
+      }
+
+      async function startScannerCamera() {
+        stopAllCameras();
+        const video = document.getElementById('scanVideo');
+        const previewImg = document.getElementById('scanPreviewImg');
+        const placeholder = document.getElementById('scanIdlePlaceholder');
+        const statusMsg = document.getElementById('cameraStatusMessage');
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Live camera API unavailable');
+          }
+
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: state.scanFacingMode }, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false,
+          });
+
+          state.scanStream = stream;
+          video.srcObject = stream;
+          await video.play();
+
+          previewImg.classList.add('hidden');
+          placeholder.classList.add('hidden');
+          video.classList.remove('hidden');
+          document.getElementById('scanGuideOverlay').classList.remove('hidden');
+          document.getElementById('liveCameraControls').classList.remove('hidden');
+        } catch (err) {
+          console.warn('Scanner camera fallback:', err);
+          placeholder.classList.remove('hidden');
+          statusMsg.textContent = 'Live camera blocked or unavailable here. Tap "Photo / Gallery" below to capture or pick a saree photo!';
+          showToast('Use "Photo / Gallery" to capture or select a photo.', 'info');
+        }
+      }
+
+      async function startFormCamera() {
+        stopAllCameras();
+        const video = document.getElementById('formCameraVideo');
+        const preview = document.getElementById('formPhotoPreview');
+        const empty = document.getElementById('formPhotoEmpty');
+
+        try {
+          if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+            throw new Error('Camera unavailable');
+          }
+          const stream = await navigator.mediaDevices.getUserMedia({
+            video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 }, height: { ideal: 960 } },
+            audio: false,
+          });
+          state.formStream = stream;
+          video.srcObject = stream;
+          await video.play();
+
+          preview.classList.add('hidden');
+          empty.classList.add('hidden');
+          video.classList.remove('hidden');
+          document.getElementById('formCameraSnapRow').classList.remove('hidden');
+        } catch (err) {
+          console.warn('Form camera fallback:', err);
+          showToast('Live camera unavailable — opening photo picker instead.', 'info');
+          document.getElementById('formPhotoInput').click();
+        }
+      }
+
+      /* ===================================================================
+       * 8. VISUAL SEARCH EXECUTION & CONFIDENCE TELEMETRY
+       * =================================================================== */
+      async function runVisualSearchFromSource(source, excludeId = null) {
+        if (state.sarees.length === 0) {
+          showToast('Your database is empty! Add sarees or load sample sarees first.', 'error');
+          return;
+        }
+
+        const analyzing = document.getElementById('scanAnalyzingOverlay');
+        const previewImg = document.getElementById('scanPreviewImg');
+        const placeholder = document.getElementById('scanIdlePlaceholder');
+
+        try {
+          analyzing.classList.remove('hidden');
+          const queryBlob = (source instanceof Blob && source.type === 'image/jpeg' && source.size < 160000)
+            ? source
+            : await compressImageSourceToBlob(source);
+
+          stopAllCameras();
+          const tempUrl = URL.createObjectURL(queryBlob);
+          previewImg.onload = () => URL.revokeObjectURL(tempUrl);
+          previewImg.src = tempUrl;
+          previewImg.classList.remove('hidden');
+          placeholder.classList.add('hidden');
+
+          // Ensure legacy records are upgraded so HOG & Zone vectors exist
+          const needsUpgrade = state.sarees.some(s => s.cvVersion !== FEATURE_VERSION || !s.cvFeatures?.hogHist);
+          if (needsUpgrade) {
+            await backfillAndUpgradeDataset(false);
+          }
+
+          const querySig = await extractVisualSignature(queryBlob);
+          state.lastQuerySig = { sig: querySig, excludeId };
+
+          const colorInfo = document.getElementById('queryColorInfo');
+          const swatchesEl = document.getElementById('queryColorSwatches');
+          swatchesEl.innerHTML = querySig.dominantColors.map(hex =>
+            `<span class="w-5 h-5 rounded-full border border-stone-300 shadow-inner" style="background:${hex}" title="${hex}"></span>`
+          ).join('');
+          colorInfo.classList.remove('hidden');
+
+          executeRankedVisualDisplay();
+        } catch (err) {
+          console.error('Visual search failed:', err);
+          showToast('Could not analyze that photo. Please try another image.', 'error');
+        } finally {
+          analyzing.classList.add('hidden');
+        }
+      }
+
+      /**
+       * Re-ranks cached query signature instantly (<10ms) whenever Category Filter changes.
+       */
+      function executeRankedVisualDisplay() {
+        if (!state.lastQuerySig) return;
+        const { ranked, elapsedMs } = rankVisualMatchesFast(
+          state.lastQuerySig.sig,
+          state.lastQuerySig.excludeId,
+          state.scanCategory
+        );
+        state.lastVisualMatches = ranked;
+        state.lastScanMs = elapsedMs;
+        renderVisualSearchResults(ranked, elapsedMs);
+      }
+
+      function renderVisualSearchResults(ranked, elapsedMs = state.lastScanMs) {
+        const list = document.getElementById('scanResultsList');
+        const subtitle = document.getElementById('scanResultSubtitle');
+        const badge = document.getElementById('scanEngineBadge');
+        const banner = document.getElementById('scanConfidenceBanner');
+
+        if (!ranked || !ranked.length) {
+          banner.classList.add('hidden');
+          list.innerHTML = `<p class="text-sm text-stone-500 text-center py-8">No sarees found in "${escapeHTML(state.scanCategory)}". Try switching the fabric filter to "All Fabrics".</p>`;
+          return;
+        }
+
+        const topResults = ranked.slice(0, 8);
+        const best = topResults[0];
+        const second = topResults[1];
+        const gap = second ? best.score - second.score : best.score;
+
+        subtitle.textContent = `Scanned ${ranked.length.toLocaleString()} sarees in ${elapsedMs} ms • Showing top ${topResults.length}`;
+        badge.textContent = best.mode;
+        badge.classList.remove('hidden');
+
+        // Confidence Separation Banner (crucial when distinguishing 1 saree among thousands)
+        banner.classList.remove('hidden');
+        if (best.score >= 76 && gap >= 7) {
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border bg-emerald-50 border-emerald-200 text-emerald-900';
+          banner.innerHTML = `<span><strong>Clear Top Match:</strong> #1 leads #2 by +${gap}% similarity.</span><span class="font-bold text-emerald-700">${best.score}% Confidence</span>`;
+        } else if (best.score >= 58) {
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border bg-amber-50 border-amber-200 text-amber-900';
+          banner.innerHTML = `<span><strong>Close Look-Alikes Found:</strong> Verify border/rack or narrow by Fabric above.</span><span class="font-bold text-amber-700">Gap: +${gap}%</span>`;
+        } else {
+          banner.className = 'rounded-xl px-3.5 py-2.5 text-xs font-medium flex flex-wrap items-center justify-between gap-2 border bg-stone-100 border-stone-200 text-stone-700';
+          banner.innerHTML = `<span><strong>Low Match (${best.score}%):</strong> Retake closer to the fabric & border in bright light.</span>`;
+        }
+
+        // Protect rendered visual-search IDs from LRU eviction
+        for (const item of topResults) state.activeDomIds.add(item.saree.id);
+
+        list.innerHTML = topResults.map((item, idx) => {
+          const s = item.saree;
+          const imgUrl = getImageUrlForSaree(s);
+          const isTop = idx === 0 && item.score >= 70;
+          const matchTier = item.score >= 82 ? 'Exact / Strong' : item.score >= 65 ? 'Close Match' : 'Similar';
+          const confidenceColor = item.score >= 82
+            ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+            : item.score >= 65
+              ? 'bg-amber-100 text-amber-800 border-amber-200'
+              : 'bg-stone-100 text-stone-700 border-stone-200';
+
+          const maskedCost = state.privacyMode ? '••••' : formatINR(s.purchasedPrice);
+          const maskedDisc = state.privacyMode ? '••••' : formatINR(s.maxDiscountPrice);
+
+          return `
+            <article data-open-saree="${s.id}"
+              class="cursor-pointer rounded-2xl border ${isTop ? 'border-brand-300 bg-brand-50/40 ring-1 ring-brand-200' : 'border-stone-200 bg-white hover:border-stone-300'} p-3 sm:p-3.5 transition-all flex gap-3.5 items-center shadow-sm hover:shadow-md">
+              <div class="w-20 h-20 sm:w-24 sm:h-24 rounded-xl overflow-hidden bg-stone-100 shrink-0 relative border border-stone-200">
+                <img src="${imgUrl}" alt="${escapeHTML(s.name)}" class="w-full h-full object-cover" />
+                ${idx === 0 ? `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-brand-700 text-white text-[10px] font-bold">#1 Best</span>` : `<span class="absolute top-1 left-1 px-1.5 py-0.5 rounded-md bg-black/60 text-white text-[10px] font-bold">#${idx + 1}</span>`}
+              </div>
+
+              <div class="flex-1 min-w-0 space-y-1.5">
+                <div class="flex items-start justify-between gap-2">
+                  <h4 class="text-sm sm:text-base font-bold text-stone-900 truncate">${escapeHTML(s.name)}</h4>
+                  <span class="px-2 py-0.5 rounded-full border text-[11px] font-extrabold shrink-0 ${confidenceColor}">
+                    ${item.score}% • ${matchTier}
+                  </span>
+                </div>
+
+                <div class="flex flex-wrap items-center gap-x-2 gap-y-0.5 text-[11px] text-stone-500">
+                  <span class="truncate font-medium text-stone-700">${escapeHTML(s.category || 'General')}</span>
+                  ${s.rack ? `<span>•</span><span class="font-bold text-brand-700">${escapeHTML(s.rack)}</span>` : ''}
+                  <span>•</span>
+                  <span class="text-stone-400">Motif ${item.patternPct}% · Color ${item.colorPct}% · Weave ${item.weavePct}%</span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-1">
+                  <div class="rounded-lg bg-emerald-50 border border-emerald-200 px-2 py-1">
+                    <p class="text-[9px] font-bold uppercase text-emerald-700">Selling</p>
+                    <p class="text-xs sm:text-sm font-extrabold text-emerald-950">${formatINR(s.sellingPrice)}</p>
+                  </div>
+                  <div class="rounded-lg bg-amber-50 border border-amber-200 px-2 py-1">
+                    <p class="text-[9px] font-bold uppercase text-amber-700">Max Disc.</p>
+                    <p class="text-xs sm:text-sm font-extrabold text-amber-950">${maskedDisc}</p>
+                  </div>
+                  <div class="rounded-lg bg-stone-100 border border-stone-200 px-2 py-1">
+                    <p class="text-[9px] font-bold uppercase text-stone-600">Cost</p>
+                    <p class="text-xs sm:text-sm font-extrabold text-stone-900">${maskedCost}</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      /* ===================================================================
+       * 9. CATALOG RENDERING & NAVIGATION
+       * =================================================================== */
+      async function refreshCatalogFromDB() {
+        state.sarees = await dbGetAllSarees();
+        rebuildMemoryCaches();
+        renderCategoryChips();
+        renderInventoryGrid();
+        updateStorageStats();
+
+        if (state.lastQuerySig) {
+          executeRankedVisualDisplay();
+        }
+      }
+
+      function renderCategoryChips() {
+        const bar = document.getElementById('categoryFilterBar');
+        const scanSelect = document.getElementById('scanCategoryFilter');
+        const categories = ['All', ...new Set(state.sarees.map(s => (s.category || '').trim()).filter(Boolean))].sort((a, b) => a === 'All' ? -1 : b === 'All' ? 1 : a.localeCompare(b));
+
+        if (!categories.includes(state.selectedCategory)) state.selectedCategory = 'All';
+        if (!categories.includes(state.scanCategory)) state.scanCategory = 'All';
+
+        bar.innerHTML = categories.map(cat => {
+          const active = cat === state.selectedCategory;
+          return `
+            <button type="button" data-cat="${escapeHTML(cat)}"
+              class="px-3.5 py-1.5 rounded-full text-xs font-semibold whitespace-nowrap transition-all ${
+                active
+                  ? 'bg-brand-700 text-white shadow-sm'
+                  : 'bg-stone-100 text-stone-600 hover:bg-stone-200'
+              }">
+              ${escapeHTML(cat)}
+            </button>
+          `;
+        }).join('');
+
+        // Keep Camera Find's category narrow filter synced
+        if (scanSelect) {
+          scanSelect.innerHTML = categories.map(cat =>
+            `<option value="${escapeHTML(cat)}" ${cat === state.scanCategory ? 'selected' : ''}>${cat === 'All' ? 'All Fabrics' : escapeHTML(cat)}</option>`
+          ).join('');
+        }
+      }
+
+      function renderInventoryGrid() {
+        const grid = document.getElementById('inventoryGrid');
+        const emptyState = document.getElementById('emptyInventoryState');
+        const countLabel = document.getElementById('inventoryCountLabel');
+        const loadMoreContainer = document.getElementById('loadMoreContainer');
+        const loadMoreBtn = document.getElementById('loadMoreBtn');
+
+        let filtered = state.sarees.filter(s => {
+          if (state.selectedCategory !== 'All' && (s.category || '').trim() !== state.selectedCategory) {
+            return false;
+          }
+          return true;
+        });
+
+        if (state.searchQuery.trim()) {
+          filtered = filtered
+            .map(s => ({ saree: s, rel: computeTextRelevance(s, state.searchQuery) }))
+            .filter(x => x.rel > 0)
+            .sort((a, b) => b.rel - a.rel)
+            .map(x => x.saree);
+        } else {
+          filtered.sort((a, b) => {
+            if (state.sortBy === 'name') return a.name.localeCompare(b.name);
+            if (state.sortBy === 'priceLow') return a.sellingPrice - b.sellingPrice;
+            if (state.sortBy === 'priceHigh') return b.sellingPrice - a.sellingPrice;
+            return (b.createdAt || 0) - (a.createdAt || 0);
+          });
+        }
+
+        countLabel.textContent = `${filtered.length.toLocaleString()} ${filtered.length === 1 ? 'saree' : 'sarees'}`;
+
+        if (filtered.length === 0) {
+          grid.innerHTML = '';
+          loadMoreContainer.classList.add('hidden');
+          emptyState.classList.remove('hidden');
+          const title = document.getElementById('emptyStateTitle');
+          const desc = document.getElementById('emptyStateDesc');
+          const demoBtn = document.getElementById('emptyLoadDemoBtn');
+
+          if (state.sarees.length > 0) {
+            title.textContent = 'No Matching Sarees Found';
+            desc.textContent = `No saree matched "${state.searchQuery}" in ${state.selectedCategory}. Try another spelling or search using your camera!`;
+            demoBtn.classList.add('hidden');
+          } else {
+            title.textContent = 'Your Saree Vault is Empty';
+            desc.textContent = 'Add your first saree with a photo and prices, or load sample sarees to test instant camera and name search right away.';
+            demoBtn.classList.remove('hidden');
+          }
+          return;
+        }
+
+        emptyState.classList.add('hidden');
+
+        const pageItems = filtered.slice(0, state.visibleLimit);
+        const remaining = filtered.length - pageItems.length;
+        if (remaining > 0) {
+          loadMoreBtn.textContent = `Load More Sarees (${remaining.toLocaleString()} remaining)`;
+          loadMoreContainer.classList.remove('hidden');
+        } else {
+          loadMoreContainer.classList.add('hidden');
+        }
+
+        // Track rendered DOM IDs so LRU cache never revokes visible thumbnails
+        state.activeDomIds.clear();
+        for (const s of pageItems) state.activeDomIds.add(s.id);
+        for (const m of state.lastVisualMatches.slice(0, 8)) state.activeDomIds.add(m.saree.id);
+
+        grid.innerHTML = pageItems.map(s => {
+          const imgUrl = getImageUrlForSaree(s);
+          const maskedCost = state.privacyMode ? '••••' : formatINR(s.purchasedPrice);
+          const maskedDisc = state.privacyMode ? '••••' : formatINR(s.maxDiscountPrice);
+          const swatches = (s.dominantColors || []).slice(0, 3).map(hex =>
+            `<span class="w-3.5 h-3.5 rounded-full border border-white shadow-sm" style="background:${hex}"></span>`
+          ).join('');
+
+          return `
+            <article data-open-saree="${s.id}"
+              class="group cursor-pointer bg-white rounded-2xl border border-stone-200 overflow-hidden shadow-sm hover:shadow-md hover:border-brand-200 transition-all flex flex-col">
+              <div class="relative aspect-[4/3] bg-stone-100 overflow-hidden">
+                <img src="${imgUrl}" alt="${escapeHTML(s.name)}" loading="lazy" decoding="async"
+                  class="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300" />
+                ${s.category ? `<span class="absolute top-2.5 left-2.5 px-2.5 py-1 rounded-full bg-black/60 text-white text-[11px] font-semibold backdrop-blur-sm">${escapeHTML(s.category)}</span>` : ''}
+                ${s.rack ? `<span class="absolute top-2.5 right-2.5 px-2 py-1 rounded-lg bg-white/90 text-stone-800 text-[11px] font-bold shadow-sm">${escapeHTML(s.rack)}</span>` : ''}
+                <div class="absolute bottom-2.5 right-2.5 flex items-center -space-x-1">${swatches}</div>
+              </div>
+
+              <div class="p-4 flex-1 flex flex-col justify-between gap-3">
+                <div>
+                  <h3 class="text-base font-bold text-stone-900 line-clamp-1 group-hover:text-brand-700 transition-colors">${escapeHTML(s.name)}</h3>
+                  ${s.notes ? `<p class="text-xs text-stone-500 line-clamp-1 mt-0.5">${escapeHTML(s.notes)}</p>` : ''}
+                </div>
+
+                <div class="grid grid-cols-3 gap-1.5 pt-1 border-t border-stone-100">
+                  <div class="rounded-xl bg-emerald-50 border border-emerald-100 px-2 py-1.5 text-center">
+                    <p class="text-[10px] font-bold uppercase text-emerald-700">Selling</p>
+                    <p class="text-sm font-extrabold text-emerald-950">${formatINR(s.sellingPrice)}</p>
+                  </div>
+                  <div class="rounded-xl bg-amber-50 border border-amber-100 px-2 py-1.5 text-center">
+                    <p class="text-[10px] font-bold uppercase text-amber-700">Max Disc.</p>
+                    <p class="text-sm font-extrabold text-amber-950">${maskedDisc}</p>
+                  </div>
+                  <div class="rounded-xl bg-stone-100 border border-stone-200 px-2 py-1.5 text-center">
+                    <p class="text-[10px] font-bold uppercase text-stone-500">Cost</p>
+                    <p class="text-sm font-extrabold text-stone-800">${maskedCost}</p>
+                  </div>
+                </div>
+              </div>
+            </article>
+          `;
+        }).join('');
+      }
+
+      function updateStorageStats() {
+        document.getElementById('statTotalSarees').textContent = state.sarees.length.toLocaleString();
+        let totalBytes = 0;
+        let v3Count = 0;
+        for (const s of state.sarees) {
+          totalBytes += (s.imageBlob ? s.imageBlob.size : 0) + 5600;
+          if (s.cvVersion === FEATURE_VERSION && (!state.mobileNetReady || s.neuralEmbedding)) {
+            v3Count++;
+          }
+        }
+        document.getElementById('statDatasetSize').textContent = formatBytes(totalBytes);
+        document.getElementById('statIndexedCount').textContent = `${v3Count} / ${state.sarees.length}`;
+        document.getElementById('statAiEngineMode').textContent = state.mobileNetReady
+          ? (state.matrix.neuralMean ? 'v3 Mean-Centered Neural + Weave CV' : 'v3 3-Crop Neural + Weave CV')
+          : 'v3 Offline Weave HOG + Color CV';
+      }
+
+      function switchTab(tabName) {
+        stopAllCameras();
+        state.activeTab = tabName;
+
+        ['inventory', 'scan', 'add', 'storage'].forEach(id => {
+          document.getElementById(`view-${id}`).classList.toggle('hidden', id !== tabName);
+        });
+
+        document.querySelectorAll('.nav-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.className = isActive
+            ? 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 bg-white text-brand-700 shadow-sm'
+            : 'nav-btn px-4 py-2 rounded-lg text-sm font-semibold transition-all flex items-center gap-2 text-stone-600 hover:text-stone-900';
+        });
+
+        document.querySelectorAll('.mobile-nav-btn').forEach(btn => {
+          const isActive = btn.dataset.tab === tabName;
+          btn.className = isActive
+            ? 'mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-bold transition-all bg-brand-50 text-brand-700'
+            : 'mobile-nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-[11px] font-semibold transition-all text-stone-500 hover:text-stone-900';
+        });
+
+        if (tabName === 'storage') updateStorageStats();
+      }
+
+      function updatePrivacyUI() {
+        const btn = document.getElementById('privacyToggleBtn');
+        const label = document.getElementById('privacyLabel');
+        const icon = document.getElementById('privacyIcon');
+
+        if (state.privacyMode) {
+          btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all shrink-0 bg-brand-700 border-brand-800 text-white shadow-sm';
+          label.textContent = 'Costs Hidden';
+          icon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.875 18.825A10.05 10.05 0 0112 19c-4.478 0-8.268-2.943-9.543-7a9.97 9.97 0 011.563-3.029m5.858.908a3 3 0 114.243 4.243M9.878 9.878l4.242 4.242M9.88 9.88l-3.29-3.29m7.532 7.532l3.29 3.29M3 3l3.59 3.59m0 0A9.953 9.953 0 0112 5c4.478 0 8.268 2.943 9.543 7a10.025 10.025 0 01-4.132 5.411m0 0L21 21"/></svg>`;
+        } else {
+          btn.className = 'flex items-center gap-2 px-3 py-2 rounded-xl border text-xs sm:text-sm font-semibold transition-all shrink-0 bg-stone-100 border-stone-200 text-stone-700 hover:bg-stone-200';
+          label.textContent = 'Costs Visible';
+          icon.innerHTML = `<svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/><path stroke-linecap="round" stroke-linejoin="round" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z"/></svg>`;
+        }
+
+        renderInventoryGrid();
+        if (state.lastVisualMatches.length > 0) {
+          renderVisualSearchResults(state.lastVisualMatches, state.lastScanMs);
+        }
+        if (state.modalSareeId) {
+          state.modalTempReveal = false;
+          const activeSaree = state.sareeMap.get(state.modalSareeId);
+          if (activeSaree) renderDetailModalPrices(activeSaree);
+        }
+      }
+
+      /* ===================================================================
+       * 10. ADD / EDIT SAREE FORM LOGIC
+       * =================================================================== */
+      function resetSareeForm() {
+        document.getElementById('sareeForm').reset();
+        document.getElementById('editSareeId').value = '';
+        document.getElementById('formHeading').textContent = 'Add New Saree to Database';
+        document.getElementById('saveBtnLabel').textContent = 'Save Saree to Vault';
+        document.getElementById('cancelEditBtn').classList.add('hidden');
+        document.getElementById('formPhotoPreview').classList.add('hidden');
+        document.getElementById('formPhotoEmpty').classList.remove('hidden');
+        document.getElementById('formColorPreviewRow').classList.add('hidden');
+        document.getElementById('liveMarginBox').classList.add('hidden');
+        state.formImageBlob = null;
+        state.formExtractedPreview = null;
+      }
+
+      async function setFormPhotoFromSource(source) {
+        try {
+          const blob = await compressImageSourceToBlob(source);
+          state.formImageBlob = blob;
+
+          const preview = document.getElementById('formPhotoPreview');
+          const empty = document.getElementById('formPhotoEmpty');
+          const url = URL.createObjectURL(blob);
+          preview.onload = () => URL.revokeObjectURL(url);
+          preview.src = url;
+          preview.classList.remove('hidden');
+          empty.classList.add('hidden');
+
+          const sig = await extractVisualSignature(blob);
+          state.formExtractedPreview = sig;
+          const swatches = document.getElementById('formColorSwatches');
+          swatches.innerHTML = sig.dominantColors.map(hex =>
+            `<span class="w-5 h-5 rounded-full border border-stone-300 shadow-inner" style="background:${hex}" title="${hex}"></span>`
+          ).join('');
+          document.getElementById('formColorPreviewRow').classList.remove('hidden');
+        } catch (err) {
+          console.error('Error processing saree photo:', err);
+          showToast('Failed to process image. Please try another photo.', 'error');
+        }
+      }
+
+      function updateLiveMarginPreview() {
+        const sell = Number(document.getElementById('sellingPrice').value);
+        const cost = Number(document.getElementById('purchasedPrice').value);
+        const disc = Number(document.getElementById('maxDiscountPrice').value);
+        const box = document.getElementById('liveMarginBox');
+
+        if (!sell || !cost) {
+          box.classList.add('hidden');
+          return;
+        }
+        box.classList.remove('hidden');
+
+        const stdProfit = sell - cost;
+        const stdPct = cost > 0 ? Math.round((stdProfit / cost) * 100) : 0;
+        document.getElementById('calcStandardMargin').textContent = `${formatINR(stdProfit)} (${stdPct}%)`;
+
+        const minProfitEl = document.getElementById('calcDiscountMargin');
+        const warn = document.getElementById('calcWarningBadge');
+        if (disc > 0) {
+          const discProfit = disc - cost;
+          const discPct = cost > 0 ? Math.round((discProfit / cost) * 100) : 0;
+          minProfitEl.textContent = `${formatINR(discProfit)} (${discPct}%)`;
+          if (disc < cost) {
+            warn.textContent = 'Below Cost!';
+            warn.classList.remove('hidden');
+          } else if (disc > sell) {
+            warn.textContent = 'Exceeds Selling Price!';
+            warn.classList.remove('hidden');
+          } else {
+            warn.classList.add('hidden');
+          }
+        } else {
+          minProfitEl.textContent = '—';
+          warn.classList.add('hidden');
+        }
+      }
+
+      function openEditSaree(saree) {
+        resetSareeForm();
+        document.getElementById('editSareeId').value = saree.id;
+        document.getElementById('formHeading').textContent = 'Edit Saree Details';
+        document.getElementById('saveBtnLabel').textContent = 'Update Saree';
+        document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+        document.getElementById('sareeName').value = saree.name;
+        document.getElementById('sareeCategory').value = saree.category || '';
+        document.getElementById('sareeRack').value = saree.rack || '';
+        document.getElementById('sellingPrice').value = saree.sellingPrice;
+        document.getElementById('purchasedPrice').value = saree.purchasedPrice;
+        document.getElementById('maxDiscountPrice').value = saree.maxDiscountPrice;
+        document.getElementById('sareeNotes').value = saree.notes || '';
+
+        state.formImageBlob = saree.imageBlob;
+        const preview = document.getElementById('formPhotoPreview');
+        preview.src = getImageUrlForSaree(saree);
+        preview.classList.remove('hidden');
+        document.getElementById('formPhotoEmpty').classList.add('hidden');
+
+        if (saree.dominantColors && saree.dominantColors.length > 0) {
+          document.getElementById('formColorSwatches').innerHTML = saree.dominantColors.map(hex =>
+            `<span class="w-5 h-5 rounded-full border border-stone-300 shadow-inner" style="background:${hex}" title="${hex}"></span>`
+          ).join('');
+          document.getElementById('formColorPreviewRow').classList.remove('hidden');
+        }
+
+        updateLiveMarginPreview();
+        closeDetailModal();
+        switchTab('add');
+      }
+
+      async function handleFormSubmit(e) {
+        e.preventDefault();
+        const editId = document.getElementById('editSareeId').value;
+        const name = document.getElementById('sareeName').value.trim();
+        const category = document.getElementById('sareeCategory').value.trim() || 'General';
+        const rack = document.getElementById('sareeRack').value.trim();
+        const notes = document.getElementById('sareeNotes').value.trim();
+        const sellingPrice = Number(document.getElementById('sellingPrice').value);
+        const purchasedPrice = Number(document.getElementById('purchasedPrice').value);
+        const maxDiscountPrice = Number(document.getElementById('maxDiscountPrice').value);
+
+        if (!state.formImageBlob) {
+          showToast('Please capture or upload a photo of the saree first.', 'error');
+          return;
+        }
+        if (!name) {
+          showToast('Please enter the name of the saree.', 'error');
+          document.getElementById('sareeName').focus();
+          return;
+        }
+        if (isNaN(sellingPrice) || sellingPrice <= 0 || isNaN(purchasedPrice) || purchasedPrice < 0 || isNaN(maxDiscountPrice) || maxDiscountPrice < 0) {
+          showToast('Please enter valid numbers for all three prices.', 'error');
+          return;
+        }
+
+        const saveBtn = document.getElementById('saveSareeBtn');
+        const labelEl = document.getElementById('saveBtnLabel');
+        saveBtn.disabled = true;
+        labelEl.textContent = 'Indexing Image & Saving...';
+
+        try {
+          const existing = editId ? state.sareeMap.get(editId) : null;
+          let sig;
+
+          if (state.formExtractedPreview) {
+            sig = state.formExtractedPreview;
+            if (state.mobileNetReady && !sig.neuralEmbedding) {
+              const img = await blobToImage(state.formImageBlob);
+              sig.neuralEmbedding = await extractMobileNetEmbedding(img);
+            }
+          } else if (existing && existing.imageBlob === state.formImageBlob && existing.cvVersion === FEATURE_VERSION && existing.cvFeatures) {
+            sig = {
+              cvVersion: existing.cvVersion,
+              dominantColors: existing.dominantColors,
+              colorTags: existing.colorTags,
+              cvFeatures: existing.cvFeatures,
+              neuralEmbedding: existing.neuralEmbedding,
+            };
+            if (state.mobileNetReady && !sig.neuralEmbedding) {
+              const img = await blobToImage(state.formImageBlob);
+              sig.neuralEmbedding = await extractMobileNetEmbedding(img);
+            }
+          } else {
+            sig = await extractVisualSignature(state.formImageBlob);
+          }
+
+          const record = {
+            id: editId || generateId(),
+            name,
+            category,
+            rack,
+            notes,
+            sellingPrice,
+            purchasedPrice,
+            maxDiscountPrice,
+            imageBlob: state.formImageBlob,
+            cvVersion: sig.cvVersion || FEATURE_VERSION,
+            dominantColors: sig.dominantColors,
+            colorTags: sig.colorTags,
+            cvFeatures: sig.cvFeatures,
+            neuralEmbedding: sig.neuralEmbedding,
+            createdAt: existing ? existing.createdAt : Date.now(),
+            updatedAt: Date.now(),
+          };
+
+          if (editId) revokeImageUrl(editId);
+          await dbPutSaree(record);
+          await refreshCatalogFromDB();
+          resetSareeForm();
+          showToast(editId ? 'Saree updated in database!' : 'Saree saved & indexed for v3 AI search!', 'success');
+          switchTab('inventory');
+        } catch (err) {
+          console.error('Error saving saree:', err);
+          const msg = err?.name === 'QuotaExceededError'
+            ? 'Device browser storage is full. Export a backup and clear old entries.'
+            : 'Failed to save saree. Check available browser storage.';
+          showToast(msg, 'error');
+        } finally {
+          saveBtn.disabled = false;
+          labelEl.textContent = editId ? 'Update Saree' : 'Save Saree to Vault';
+        }
+      }
+
+      /* ===================================================================
+       * 11. DETAIL MODAL LOGIC
+       * =================================================================== */
+      function renderDetailModalPrices(saree) {
+        const hideSensitive = state.privacyMode && !state.modalTempReveal;
+        document.getElementById('modalSellingPrice').textContent = formatINR(saree.sellingPrice);
+        document.getElementById('modalMaxDiscountPrice').textContent = hideSensitive ? 'Tap to view' : formatINR(saree.maxDiscountPrice);
+        document.getElementById('modalPurchasedPrice').textContent = hideSensitive ? 'Tap to view' : formatINR(saree.purchasedPrice);
+
+        const profitRow = document.getElementById('modalProfitRow');
+        if (hideSensitive) {
+          profitRow.classList.add('hidden');
+        } else {
+          profitRow.classList.remove('hidden');
+          const stdP = saree.sellingPrice - saree.purchasedPrice;
+          const minP = saree.maxDiscountPrice - saree.purchasedPrice;
+          document.getElementById('modalStdProfit').textContent = formatINR(stdP);
+          document.getElementById('modalMinProfit').textContent = formatINR(minP);
+        }
+      }
+
+      function openDetailModal(id) {
+        const saree = state.sareeMap.get(id);
+        if (!saree) return;
+
+        state.modalSareeId = id;
+        state.modalTempReveal = false;
+
+        document.getElementById('modalImg').src = getImageUrlForSaree(saree);
+        document.getElementById('modalName').textContent = saree.name;
+        document.getElementById('modalCategoryBadge').textContent = saree.category || 'General';
+
+        const rackEl = document.getElementById('modalRack');
+        if (saree.rack) {
+          rackEl.textContent = `Rack: ${saree.rack}`;
+          rackEl.classList.remove('hidden');
+        } else {
+          rackEl.classList.add('hidden');
+        }
+
+        document.getElementById('modalColors').innerHTML = (saree.dominantColors || []).map(hex =>
+          `<span class="w-4 h-4 rounded-full border border-stone-300" style="background:${hex}"></span>`
+        ).join('');
+
+        const notesBox = document.getElementById('modalNotesBox');
+        if (saree.notes) {
+          document.getElementById('modalNotes').textContent = saree.notes;
+          notesBox.classList.remove('hidden');
+        } else {
+          notesBox.classList.add('hidden');
+        }
+
+        renderDetailModalPrices(saree);
+        document.getElementById('detailModal').classList.remove('hidden');
+      }
+
+      function closeDetailModal() {
+        document.getElementById('detailModal').classList.add('hidden');
+        state.modalSareeId = null;
+      }
+
+      /* ===================================================================
+       * 12. EXPORT & IMPORT DEDICATED DATASET (CHUNKED FOR LARGE CATALOGS)
+       * =================================================================== */
+      function blobToDataURL(blob) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(blob);
+        });
+      }
+
+      async function dataURLToBlob(dataUrl) {
+        const res = await fetch(dataUrl);
+        return await res.blob();
+      }
+
+      async function exportDatasetJSON() {
+        if (state.sarees.length === 0) {
+          showToast('Nothing to export — your database is empty.', 'info');
+          return;
+        }
+        try {
+          showToast(`Preparing backup for ${state.sarees.length} sarees...`, 'info');
+          const serialized = [];
+          for (let i = 0; i < state.sarees.length; i++) {
+            const s = state.sarees[i];
+            const imageData = s.imageBlob ? await blobToDataURL(s.imageBlob) : null;
+            serialized.push({ ...s, imageBlob: undefined, imageData });
+            if (i % 25 === 0) await yieldToMain();
+          }
+          const payload = {
+            app: 'SareeVaultAI',
+            version: FEATURE_VERSION,
+            exportedAt: new Date().toISOString(),
+            count: serialized.length,
+            sarees: serialized,
+          };
+          const blob = new Blob([JSON.stringify(payload)], { type: 'application/json' });
+          const url = URL.createObjectURL(blob);
+          const a = document.createElement('a');
+          a.href = url;
+          a.download = `saree-vault-backup-${new Date().toISOString().slice(0, 10)}.json`;
+          document.body.appendChild(a);
+          a.click();
+          a.remove();
+          URL.revokeObjectURL(url);
+          showToast(`Exported ${serialized.length} sarees successfully!`, 'success');
+        } catch (err) {
+          console.error('Export error:', err);
+          showToast('Export failed. Please try again.', 'error');
+        }
+      }
+
+      async function importDatasetJSON(file) {
+        try {
+          showToast('Reading backup file...', 'info');
+          const text = await file.text();
+          const parsed = JSON.parse(text);
+          if (!parsed || !Array.isArray(parsed.sarees)) {
+            throw new Error('Invalid backup format');
+          }
+          const batch = [];
+          for (let i = 0; i < parsed.sarees.length; i++) {
+            const item = parsed.sarees[i];
+            const imageBlob = item.imageData ? await dataURLToBlob(item.imageData) : null;
+            if (!imageBlob) continue;
+            const record = {
+              id: item.id || generateId(),
+              name: item.name || 'Imported Saree',
+              category: item.category || 'General',
+              rack: item.rack || '',
+              notes: item.notes || '',
+              sellingPrice: Number(item.sellingPrice) || 0,
+              purchasedPrice: Number(item.purchasedPrice) || 0,
+              maxDiscountPrice: Number(item.maxDiscountPrice) || 0,
+              imageBlob,
+              cvVersion: item.cvVersion || 1,
+              dominantColors: item.dominantColors || [],
+              colorTags: item.colorTags || [],
+              cvFeatures: item.cvFeatures || null,
+              neuralEmbedding: item.neuralEmbedding || null,
+              createdAt: item.createdAt || Date.now(),
+              updatedAt: Date.now(),
+            };
+            if (record.cvVersion !== FEATURE_VERSION || !record.cvFeatures?.hogHist) {
+              const sig = await extractVisualSignature(imageBlob);
+              record.cvVersion = sig.cvVersion;
+              record.dominantColors = sig.dominantColors;
+              record.colorTags = sig.colorTags;
+              record.cvFeatures = sig.cvFeatures;
+              record.neuralEmbedding = sig.neuralEmbedding || record.neuralEmbedding;
+            }
+            revokeImageUrl(record.id);
+            batch.push(record);
+            // Commit in chunks of 40 for fast IndexedDB writes
+            if (batch.length >= 40) {
+              await dbPutManySarees(batch.splice(0, batch.length));
+              await yieldToMain();
+            }
+          }
+          if (batch.length > 0) await dbPutManySarees(batch);
+          await refreshCatalogFromDB();
+          showToast(`Imported ${parsed.sarees.length} sarees into your vault!`, 'success');
+        } catch (err) {
+          console.error('Import error:', err);
+          showToast('Invalid or corrupted backup JSON file.', 'error');
+        }
+      }
+
+      /* ===================================================================
+       * 13. EVENT BINDING & BOOTSTRAP
+       * =================================================================== */
+      function bindEvents() {
+        // Navigation buttons (Desktop + Mobile)
+        document.querySelectorAll('[data-tab]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const tab = btn.dataset.tab;
+            if (tab === 'add' && state.activeTab !== 'add') {
+              resetSareeForm();
+            }
+            switchTab(tab);
+          });
+        });
+
+        // Shopkeeper Privacy Shield Toggle (persisted across reloads)
+        document.getElementById('privacyToggleBtn').addEventListener('click', () => {
+          state.privacyMode = !state.privacyMode;
+          try { localStorage.setItem(PRIVACY_STORAGE_KEY, state.privacyMode ? '1' : '0'); } catch (_) {}
+          updatePrivacyUI();
+          showToast(state.privacyMode ? 'Purchased & Max Discount prices hidden.' : 'All prices visible.', 'info');
+        });
+
+        // Text Search Input & Clear (debounced for 60fps typing across 1,000+ records)
+        const searchInput = document.getElementById('textSearchInput');
+        const clearSearchBtn = document.getElementById('clearSearchBtn');
+        const debouncedSearchRender = debounce(() => {
+          state.visibleLimit = PAGE_SIZE;
+          renderInventoryGrid();
+        }, 90);
+
+        searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          clearSearchBtn.classList.toggle('hidden', !state.searchQuery);
+          debouncedSearchRender();
+        });
+        clearSearchBtn.addEventListener('click', () => {
+          searchInput.value = '';
+          state.searchQuery = '';
+          state.visibleLimit = PAGE_SIZE;
+          clearSearchBtn.classList.add('hidden');
+          renderInventoryGrid();
+          searchInput.focus();
+        });
+
+        // Progressive pagination button
+        document.getElementById('loadMoreBtn').addEventListener('click', () => {
+          state.visibleLimit += PAGE_SIZE;
+          renderInventoryGrid();
+        });
+
+        // Quick Camera Search shortcut from Home
+        document.getElementById('quickCameraSearchBtn').addEventListener('click', () => {
+          switchTab('scan');
+          startScannerCamera();
+        });
+
+        // Sort selector
+        document.getElementById('sortSelect').addEventListener('change', (e) => {
+          state.sortBy = e.target.value;
+          state.visibleLimit = PAGE_SIZE;
+          renderInventoryGrid();
+        });
+
+        // Category Filter Chip Delegation
+        document.getElementById('categoryFilterBar').addEventListener('click', (e) => {
+          const btn = e.target.closest('[data-cat]');
+          if (!btn) return;
+          state.selectedCategory = btn.dataset.cat;
+          state.visibleLimit = PAGE_SIZE;
+          renderCategoryChips();
+          renderInventoryGrid();
+        });
+
+        // Instant Fabric/Category Filter inside Visual Search
+        document.getElementById('scanCategoryFilter').addEventListener('change', (e) => {
+          state.scanCategory = e.target.value;
+          if (state.lastQuerySig) executeRankedVisualDisplay();
+        });
+
+        // Open Detail Modal when clicking any Saree Card (Inventory or Visual Search)
+        const cardClickHandler = (e) => {
+          const card = e.target.closest('[data-open-saree]');
+          if (card) openDetailModal(card.dataset.openSaree);
+        };
+        document.getElementById('inventoryGrid').addEventListener('click', cardClickHandler);
+        document.getElementById('scanResultsList').addEventListener('click', cardClickHandler);
+
+        // Empty state buttons
+        document.getElementById('emptyAddBtn').addEventListener('click', () => {
+          resetSareeForm();
+          switchTab('add');
+        });
+        document.getElementById('emptyLoadDemoBtn').addEventListener('click', loadDemoSarees);
+
+        // Scanner Camera Controls
+        document.getElementById('startLiveCameraBtn').addEventListener('click', startScannerCamera);
+        document.getElementById('stopCameraBtn').addEventListener('click', () => {
+          stopAllCameras();
+          document.getElementById('scanIdlePlaceholder').classList.remove('hidden');
+        });
+        document.getElementById('flipCameraBtn').addEventListener('click', () => {
+          state.scanFacingMode = state.scanFacingMode === 'environment' ? 'user' : 'environment';
+          startScannerCamera();
+        });
+        document.getElementById('captureAndSearchBtn').addEventListener('click', () => {
+          const video = document.getElementById('scanVideo');
+          if (state.scanStream && video.readyState >= 2) {
+            runVisualSearchFromSource(video);
+          }
+        });
+        document.getElementById('scanFileInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) runVisualSearchFromSource(file);
+          e.target.value = '';
+        });
+
+        // Add/Edit Form Camera & Photo Controls
+        document.getElementById('formOpenCamBtn').addEventListener('click', startFormCamera);
+        document.getElementById('formStopCamBtn').addEventListener('click', () => {
+          stopAllCameras();
+          if (state.formImageBlob) {
+            document.getElementById('formPhotoPreview').classList.remove('hidden');
+          } else {
+            document.getElementById('formPhotoEmpty').classList.remove('hidden');
+          }
+        });
+        document.getElementById('formSnapBtn').addEventListener('click', async () => {
+          const video = document.getElementById('formCameraVideo');
+          if (state.formStream && video.readyState >= 2) {
+            await setFormPhotoFromSource(video);
+            stopAllCameras();
+          }
+        });
+        document.getElementById('formPhotoInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) {
+            stopAllCameras();
+            setFormPhotoFromSource(file);
+          }
+          e.target.value = '';
+        });
+
+        // Form Live Profit Calculation
+        ['sellingPrice', 'purchasedPrice', 'maxDiscountPrice'].forEach(id => {
+          document.getElementById(id).addEventListener('input', updateLiveMarginPreview);
+        });
+        document.getElementById('cancelEditBtn').addEventListener('click', () => {
+          resetSareeForm();
+          switchTab('inventory');
+        });
+        document.getElementById('sareeForm').addEventListener('submit', handleFormSubmit);
+
+        // Detail Modal Controls
+        document.getElementById('closeDetailModalBtn').addEventListener('click', closeDetailModal);
+        document.getElementById('detailModal').addEventListener('click', (e) => {
+          if (e.target.id === 'detailModal') closeDetailModal();
+        });
+        document.addEventListener('keydown', (e) => {
+          if (e.key === 'Escape' && state.modalSareeId) closeDetailModal();
+        });
+
+        document.getElementById('modalFindSimilarBtn').addEventListener('click', () => {
+          const s = state.sareeMap.get(state.modalSareeId);
+          if (!s || !s.imageBlob) return;
+          closeDetailModal();
+          switchTab('scan');
+          runVisualSearchFromSource(s.imageBlob, s.id);
+        });
+
+        const toggleReveal = () => {
+          if (!state.privacyMode || !state.modalSareeId) return;
+          state.modalTempReveal = !state.modalTempReveal;
+          const s = state.sareeMap.get(state.modalSareeId);
+          if (s) renderDetailModalPrices(s);
+        };
+        document.getElementById('modalDiscountCard').addEventListener('click', toggleReveal);
+        document.getElementById('modalPurchaseCard').addEventListener('click', toggleReveal);
+
+        document.getElementById('modalEditBtn').addEventListener('click', () => {
+          const s = state.sareeMap.get(state.modalSareeId);
+          if (s) openEditSaree(s);
+        });
+        document.getElementById('modalDeleteBtn').addEventListener('click', async () => {
+          const s = state.sareeMap.get(state.modalSareeId);
+          if (!s) return;
+          const ok = await showConfirm('Delete Saree?', `Remove "${s.name}" permanently from your database?`, 'Delete');
+          if (ok) {
+            revokeImageUrl(s.id);
+            await dbDeleteSaree(s.id);
+            closeDetailModal();
+            await refreshCatalogFromDB();
+            showToast('Saree deleted.', 'info');
+          }
+        });
+
+        // Storage & Dataset Controls
+        document.getElementById('exportDatasetBtn').addEventListener('click', exportDatasetJSON);
+        document.getElementById('importDatasetInput').addEventListener('change', (e) => {
+          const file = e.target.files?.[0];
+          if (file) importDatasetJSON(file);
+          e.target.value = '';
+        });
+        document.getElementById('storageLoadDemoBtn').addEventListener('click', loadDemoSarees);
+        document.getElementById('rebuildIndexBtn').addEventListener('click', async () => {
+          if (state.sarees.length === 0) {
+            showToast('No sarees in database to index.', 'info');
+            return;
+          }
+          showToast('Rebuilding v3 AI visual index...', 'info');
+          await backfillAndUpgradeDataset(true);
+        });
+        document.getElementById('clearDatabaseBtn').addEventListener('click', async () => {
+          const ok = await showConfirm('Clear Entire Database?', 'This will permanently erase all saved saree photos and price records from this device.', 'Clear All');
+          if (ok) {
+            for (const s of state.sarees) revokeImageUrl(s.id);
+            state.lastQuerySig = null;
+            state.lastVisualMatches = [];
+            await dbClearAll();
+            await refreshCatalogFromDB();
+            showToast('All stored sarees cleared.', 'info');
+          }
+        });
+
+        // Automatically stop live camera when switching apps or locking phone to save battery
+        document.addEventListener('visibilitychange', () => {
+          if (document.hidden) stopAllCameras();
+        });
+        window.addEventListener('beforeunload', stopAllCameras);
+      }
+
+      async function bootstrap() {
+        try {
+          try {
+            state.privacyMode = localStorage.getItem(PRIVACY_STORAGE_KEY) === '1';
+          } catch (_) {}
+
+          bindEvents();
+          switchTab('inventory');
+          updatePrivacyUI();
+          await initDB();
+          await refreshCatalogFromDB();
+          loadMobileNetEngine();
+        } catch (err) {
+          console.error('Initialization error:', err);
+          showToast('Local storage initialization error. Ensure cookies/storage are enabled.', 'error');
+        }
+      }
+
+      window.addEventListener('DOMContentLoaded', bootstrap);
+    })();
+  </script>
+</body>
+</html>
